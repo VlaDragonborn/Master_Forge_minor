@@ -1,0 +1,84 @@
+.grid {
+  gap: 8px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 64px;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--dm-text);
+  background: var(--dm-surface-raised);
+  border: 1px solid var(--dm-border);
+  border-radius: var(--mantine-radius-lg);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.card:hover {
+  border-color: rgba(201, 162, 75, 0.6);
+  background: #2a2318;
+}
+
+.card[data-active] {
+  border-color: var(--dm-primary);
+  background: #2a2318;
+  box-shadow: inset 2px 0 0 var(--dm-primary);
+}
+
+.card:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--dm-canvas),
+    0 0 0 4px var(--dm-focus);
+}
+
+.icon {
+  flex: none;
+  color: var(--dm-primary);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label {
+  color: var(--dm-text);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.card[data-active] .label {
+  color: var(--dm-primary-hover);
+}
+
+.hint {
+  overflow: hidden;
+  color: var(--dm-text-dim);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .card {
+    min-height: 56px;
+    padding: 8px 10px;
+  }
+
+  .hint {
+    display: none;
+  }
+}

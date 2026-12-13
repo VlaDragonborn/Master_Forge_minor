@@ -1,0 +1,97 @@
+.collection {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.search {
+  width: 280px;
+}
+
+.search input {
+  background: var(--dm-surface-raised);
+  border-color: var(--dm-border-strong);
+  font-family: 'Golos Text', sans-serif;
+}
+
+.grid {
+  align-items: stretch;
+}
+
+.skeletonCard {
+  min-height: 196px;
+  padding: 16px 18px;
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-border);
+  border-radius: var(--mantine-radius-lg);
+}
+
+.skeletonFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.calm {
+  padding: 24px;
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-border);
+  border-radius: var(--mantine-radius-lg);
+}
+
+.calmTitle {
+  margin: 0;
+  color: var(--dm-text);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 22px;
+}
+
+.calmText {
+  margin: 4px 0 0;
+  color: var(--dm-text-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.limit {
+  color: var(--dm-text-dim);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+}
+
+@media (max-width: 899px) {
+  .search {
+    width: 100%;
+  }
+}
+
+@media (max-width: 559px) {
+  .toolbar {
+    align-items: stretch;
+  }
+
+  .filters {
+    width: 100%;
+  }
+
+  .search {
+    max-width: none;
+  }
+}

@@ -1,0 +1,134 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  margin: 0 calc(var(--dm-page-x) * -1);
+  padding: 0 var(--dm-page-x);
+  background: rgba(20, 17, 13, 0.86);
+  border-bottom: 1px solid var(--dm-border);
+  backdrop-filter: blur(8px);
+}
+
+.inner {
+  min-height: var(--dm-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.brand {
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tabs {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--dm-text);
+  font-size: 28px;
+  line-height: 1.06;
+  letter-spacing: 0.005em;
+}
+
+.sub {
+  margin: 2px 0 0;
+  color: var(--dm-text-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tabsList {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--dm-border);
+  border-radius: 999px;
+  background: var(--dm-surface);
+}
+
+.tab {
+  min-height: 36px;
+  padding: 8px 14px;
+  color: var(--dm-text-muted);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tab:hover {
+  color: var(--dm-text);
+  background: var(--dm-surface-raised);
+}
+
+.tab[data-active] {
+  color: var(--dm-primary-hover);
+  background: var(--dm-surface-raised);
+  border-color: var(--dm-border);
+}
+
+
+@media (max-width: 899px) {
+  .header {
+    position: static;
+    margin: 0 calc(var(--dm-page-x) * -1);
+    padding: 12px var(--dm-page-x) 14px;
+  }
+
+  .inner {
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .brand {
+    flex: 1 1 100%;
+  }
+
+  .controls {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .tabs {
+    flex: 1;
+    width: 100%;
+  }
+
+  .tabsList {
+    width: 100%;
+  }
+
+  .tab {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 559px) {
+  .title {
+    font-size: 24px;
+  }
+
+  .sub {
+    white-space: normal;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+}

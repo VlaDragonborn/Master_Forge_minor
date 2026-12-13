@@ -1,0 +1,90 @@
+.content {
+  max-width: 68ch;
+}
+
+.content > * {
+  max-width: 68ch;
+}
+
+.badges {
+  margin-bottom: 10px;
+}
+
+.title {
+  margin: 0;
+  color: var(--dm-parchment-ink);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: 0.005em;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--dm-parchment-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 20px;
+  color: var(--dm-primary);
+}
+
+.ornament span {
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--dm-primary) 40%, transparent);
+}
+
+.ornament i {
+  width: 7px;
+  height: 7px;
+  background: color-mix(in srgb, var(--dm-primary) 55%, transparent);
+  transform: rotate(45deg);
+}
+
+.sections {
+  display: grid;
+  gap: 18px;
+}
+
+.note {
+  margin-top: 20px;
+  padding: 12px 14px;
+  background: var(--dm-parchment-sunken);
+  border: 1px solid var(--dm-parchment-line);
+  border-radius: var(--mantine-radius-md);
+}
+
+.noteLabel {
+  margin: 0 0 3px;
+  color: var(--dm-parchment-accent);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.noteText {
+  margin: 0;
+  color: var(--dm-parchment-ink);
+  font-family: 'Lora', Georgia, serif;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 559px) {
+  .title {
+    font-size: 32px;
+    line-height: 1.1;
+  }
+}

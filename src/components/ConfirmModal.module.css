@@ -1,0 +1,29 @@
+.content {
+  color: var(--dm-text);
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-border);
+}
+
+.header {
+  padding: 20px 22px 0;
+  background: transparent;
+}
+
+.body {
+  padding: 8px 22px 22px;
+}
+
+.title {
+  margin: 0;
+  color: var(--dm-text);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.text {
+  margin: 0;
+  color: var(--dm-text-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}

@@ -1,0 +1,33 @@
+.panel {
+  margin-top: 20px;
+  padding: 14px 16px;
+  color: var(--dm-parchment-ink);
+  background: var(--dm-parchment-raised);
+  border: 1px solid var(--dm-parchment-line);
+  border-radius: var(--mantine-radius-md);
+}
+
+.label {
+  margin: 0 0 4px;
+  color: var(--dm-parchment-accent);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lines {
+  display: grid;
+  gap: 3px;
+}
+
+.line {
+  margin: 0;
+  color: var(--dm-parchment-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}

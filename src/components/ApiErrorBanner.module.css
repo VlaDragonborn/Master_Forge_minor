@@ -1,0 +1,30 @@
+.banner {
+  margin-bottom: 18px;
+  color: var(--dm-danger-text);
+  background: var(--dm-surface);
+  border-color: rgba(163, 58, 50, 0.55);
+}
+
+.alertTitle {
+  color: var(--dm-danger-text);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 559px) {
+  .body {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

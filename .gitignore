@@ -1,0 +1,22 @@
+node_modules/
+dist/
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/uploads/
+backups/
+archive/
+.env
+.env.*
+!.env.example
+/kuznitsa-master-idz1-final.zip
+*.log
+.npm-cache/
+.tmp/
+coverage/
+playwright-report/
+test-results/
+
+# Course reference PDFs (local only, not for archive)
+.course-refs/

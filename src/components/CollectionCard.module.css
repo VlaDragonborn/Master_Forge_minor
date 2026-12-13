@@ -1,0 +1,102 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 16px 16px 14px 18px;
+  color: var(--dm-text);
+  background: var(--dm-surface);
+  border: 1px solid var(--dm-border);
+  border-radius: var(--mantine-radius-lg);
+  overflow: hidden;
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--dm-primary);
+}
+
+.card[data-type='event']::before {
+  background: var(--dm-type-event);
+}
+
+.card[data-type='loot']::before {
+  background: var(--dm-type-loot);
+}
+
+.card[data-type='encounter']::before {
+  background: var(--dm-type-encounter);
+}
+
+.card:hover {
+  border-color: var(--dm-border-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.badges {
+  min-height: 24px;
+}
+
+.noteIcon {
+  margin-left: auto;
+  color: var(--dm-text-dim);
+}
+
+.title {
+  margin: 5px 0 3px;
+  color: var(--dm-text);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--dm-text-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.date {
+  color: var(--dm-text-dim);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+}
+
+@media (max-width: 559px) {
+  .actions button:last-child {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .actions button:last-child svg {
+    margin: 0;
+  }
+}

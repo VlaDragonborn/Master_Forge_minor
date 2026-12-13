@@ -1,0 +1,55 @@
+.section {
+  break-inside: avoid;
+}
+
+.label {
+  margin: 0 0 5px;
+  color: var(--dm-parchment-accent);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.text {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--dm-parchment-ink);
+  font-family: 'Lora', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  max-width: 68ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--dm-parchment-ink);
+  font-family: 'Lora', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.list li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.list li + li {
+  margin-top: 4px;
+}
+
+.list li::before {
+  content: '';
+  position: absolute;
+  top: 0.67em;
+  left: 1px;
+  width: 5px;
+  height: 5px;
+  background: var(--dm-primary);
+  transform: rotate(45deg);
+}

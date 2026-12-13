@@ -1,0 +1,117 @@
+.content {
+  color: var(--dm-parchment-ink);
+  background: var(--dm-parchment);
+  border: 1px solid var(--dm-parchment-line);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+.header {
+  padding: 22px 28px 0;
+  background: transparent;
+}
+
+.titleWrap {
+  width: 100%;
+  color: var(--dm-parchment-ink);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.close {
+  color: var(--dm-parchment-muted);
+  background: transparent;
+}
+
+.close:hover {
+  color: var(--dm-parchment-ink);
+  background: var(--dm-parchment-sunken);
+}
+
+.body {
+  padding: 18px 28px 26px;
+}
+
+.scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dm-parchment-line);
+}
+
+.paperButton {
+  color: var(--dm-parchment-ink);
+  background: transparent;
+  border-color: var(--dm-parchment-line-strong);
+}
+
+.paperButton:hover {
+  color: var(--dm-parchment-ink);
+  background: var(--dm-parchment-sunken);
+  border-color: var(--dm-parchment-accent);
+}
+
+.danger {
+  color: var(--dm-parchment-accent);
+  border-color: var(--dm-parchment-line-strong);
+}
+
+.danger:hover {
+  background: var(--dm-parchment-sunken);
+  border-color: var(--dm-parchment-accent);
+}
+
+.shortcut {
+  margin: 12px 0 0;
+  color: var(--dm-parchment-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 11px;
+  text-align: right;
+}
+
+@media (max-width: 559px) {
+  .header {
+    padding: 16px 18px 0;
+  }
+
+  .body {
+    padding: 14px 18px 22px;
+  }
+
+  .scroll {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .titleWrap {
+    font-size: 26px;
+  }
+
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .toolbar > div,
+  .toolbar button {
+    width: 100%;
+  }
+}

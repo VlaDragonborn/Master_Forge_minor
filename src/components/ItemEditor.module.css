@@ -1,0 +1,72 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--dm-parchment-line);
+}
+
+.label {
+  margin: 0;
+  color: var(--dm-parchment-accent);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fieldLabel {
+  color: var(--dm-parchment-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.input {
+  color: var(--dm-parchment-ink);
+  background: var(--dm-parchment-raised);
+  border-color: var(--dm-parchment-line-strong);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 14px;
+}
+
+.input:focus,
+.input:focus-within {
+  border-color: var(--dm-parchment-accent);
+  box-shadow: 0 0 0 2px rgba(118, 38, 32, 0.14);
+}
+
+.counter {
+  color: var(--dm-parchment-muted);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 12px;
+  text-align: right;
+}
+
+.error {
+  margin: 0;
+  color: var(--dm-parchment-accent);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.actions button {
+  color: var(--dm-on-primary);
+  background: var(--dm-primary);
+  border-color: var(--dm-primary);
+}
+
+.actions button:hover {
+  background: var(--dm-primary-hover);
+  border-color: var(--dm-primary-hover);
+}

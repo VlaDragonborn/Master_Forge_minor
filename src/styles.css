@@ -1,0 +1,220 @@
+/* Глобальный слой: только фон, сброс, типографические дефолты и раскладка.
+   Внешний вид контролов и композитов живёт в теме Mantine и CSS-модулях. */
+:root {
+  color-scheme: dark;
+  --dm-page-max: 1200px;
+  --dm-page-x: 24px;
+  --dm-header-height: 72px;
+  --dm-sidebar: 360px;
+  --dm-gap: 24px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--dm-canvas, #14110d);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  color: var(--dm-text, #ede4d3);
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(201, 162, 75, 0.1), transparent 60%),
+    radial-gradient(700px 400px at 95% 0%, rgba(142, 47, 43, 0.08), transparent 55%),
+    var(--dm-canvas, #14110d);
+  font-family: 'Golos Text', Inter, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+::selection {
+  color: #1a140c;
+  background: #e2c076;
+}
+
+a {
+  color: var(--dm-primary, #c9a24b);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--dm-primary-hover, #d6ad58);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+.app-frame {
+  width: 100%;
+  max-width: var(--dm-page-max);
+  margin: 0 auto;
+  padding: 0 var(--dm-page-x);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  padding: 24px 0 40px;
+}
+
+.app-footer {
+  margin-top: 32px;
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--dm-border, #3a3024);
+  color: var(--dm-text-dim, #958874);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.generator-layout {
+  display: grid;
+  grid-template-columns: var(--dm-sidebar) minmax(0, 1fr);
+  gap: var(--dm-gap);
+  align-items: start;
+}
+
+.result-anchor {
+  min-width: 0;
+  scroll-margin-top: 88px;
+}
+
+.dm-rise {
+  animation: dm-rise 180ms ease-out both;
+}
+
+@keyframes dm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dm-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #5e5345 #1d1913;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #1d1913;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #5e5345;
+  border: 3px solid #1d1913;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #7a6c58;
+}
+
+@media (max-width: 899px) {
+  :root {
+    --dm-page-x: 16px;
+  }
+
+  .generator-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 559px) {
+  :root {
+    --dm-page-x: 14px;
+  }
+
+  .app-main {
+    padding-top: 16px;
+  }
+
+  .app-footer {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

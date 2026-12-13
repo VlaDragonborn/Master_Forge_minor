@@ -1,0 +1,127 @@
+.sheet {
+  position: relative;
+  min-width: 0;
+  padding: 28px;
+  color: var(--dm-parchment-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 26%),
+    var(--dm-parchment);
+  border: 1px solid var(--dm-parchment-line);
+  border-radius: var(--mantine-radius-lg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 14px 34px rgba(0, 0, 0, 0.32);
+}
+
+.sheet::before,
+.sheet::after {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  border-color: rgba(201, 162, 75, 0.55);
+  border-style: solid;
+}
+
+.sheet::before {
+  top: 8px;
+  left: 8px;
+  border-width: 1px 0 0 1px;
+}
+
+.sheet::after {
+  right: 8px;
+  bottom: 8px;
+  border-width: 0 1px 1px 0;
+}
+
+.inner {
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--dm-parchment-line);
+}
+
+.actions > :last-child {
+  margin-left: auto;
+}
+
+.paperButton {
+  color: var(--dm-parchment-ink);
+  background: transparent;
+  border-color: var(--dm-parchment-line-strong);
+}
+
+.paperButton:hover {
+  color: var(--dm-parchment-ink);
+  background: var(--dm-parchment-sunken);
+  border-color: var(--dm-parchment-accent);
+}
+
+.paperButton:disabled {
+  color: var(--dm-parchment-muted);
+  background: transparent;
+  border-color: var(--dm-parchment-line);
+  opacity: 0.55;
+}
+
+.save {
+  color: var(--dm-on-primary);
+  background: var(--dm-primary);
+  border-color: var(--dm-primary);
+}
+
+.save:hover {
+  background: var(--dm-primary-hover);
+  border-color: var(--dm-primary-hover);
+}
+
+.save:disabled {
+  color: var(--dm-text-dim);
+  background: var(--dm-surface-raised);
+  border-color: var(--dm-border);
+  opacity: 0.8;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  color: var(--dm-parchment-accent);
+  background: var(--dm-parchment-sunken);
+  border: 1px solid var(--dm-parchment-line-strong);
+  border-radius: var(--mantine-radius-sm);
+  font-family: 'Golos Text', sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.error svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+@media (max-width: 559px) {
+  .sheet {
+    padding: 20px;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .actions > :last-child {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+}
