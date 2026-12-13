@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import express from 'express';
 import {
   ITEM_TYPES,
@@ -381,6 +381,15 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Внутренняя ошибка сервера' });
 });
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`[api] Кузница Мастера: http://127.0.0.1:${PORT}`);
-});
+// Приложение экспортируется для тестов: импорт не поднимает порт.
+export { app };
+
+export function start(port = PORT) {
+  return app.listen(port, '127.0.0.1', () => {
+    console.log(`[api] Кузница Мастера: http://127.0.0.1:${port}`);
+  });
+}
+
+// Порт слушаем только при прямом запуске `node server/index.js`.
+const entryPoint = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
+if (entryPoint === import.meta.url) start();

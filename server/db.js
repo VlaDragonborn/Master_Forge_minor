@@ -355,3 +355,8 @@ export function countItems(userId) {
     .prepare('SELECT COUNT(*) AS count FROM items WHERE user_id = ?')
     .get(userId).count;
 }
+
+// Закрывает соединение. Нужно тестам, чтобы временный файл БД можно было удалить.
+export function closeDb() {
+  if (db.open) db.close();
+}
