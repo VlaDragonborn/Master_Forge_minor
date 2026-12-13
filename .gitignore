@@ -6,7 +6,6 @@ data/*.db-wal
 data/*.db-shm
 data/uploads/
 backups/
-archive/
 .env
 .env.*
 !.env.example
