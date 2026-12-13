@@ -98,6 +98,22 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Подсказка при забытом пароле: только чтение одного поля по точному логину.
+-- Security definer нужен, потому что у anon нет select-политики на profiles.
+-- Пароль не сбрасывает: это делает владелец проекта в панели Supabase.
+create or replace function public.get_recovery_hint(p_username text)
+returns jsonb
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  select jsonb_build_object('hint', recovery_hint)
+  from public.profiles
+  where username = lower(trim(p_username))
+  limit 1;
+$$;
+
 comment on table public.profiles is 'Профиль мастера: логин, имя, подсказка';
 comment on table public.items is 'Сохранённые карточки, владелец — user_id';
 comment on table public.user_settings is 'Настройки последней генерации по ключам';
+comment on function public.get_recovery_hint(text) is 'Подсказка по логину для экрана восстановления';

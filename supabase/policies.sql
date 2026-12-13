@@ -64,3 +64,8 @@ grant select, insert, update, delete on table public.user_settings to authentica
 grant all on table public.profiles to service_role;
 grant all on table public.items to service_role;
 grant all on table public.user_settings to service_role;
+
+-- Подсказка доступна без входа: иначе «Забыли пароль?» не работает.
+-- Функция отдаёт только hint по точному логину, не строку profiles.
+revoke all on function public.get_recovery_hint(text) from public;
+grant execute on function public.get_recovery_hint(text) to anon, authenticated, service_role;

@@ -4,9 +4,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { api, setUnauthorizedHandler } from '../api.js';
+import { supabase, supabaseConfigError } from '../lib/supabase.js';
 
 const AuthContext = createContext(null);
 
@@ -20,68 +22,118 @@ const INITIAL = {
 
 export function AuthProvider({ children }) {
   const [state, setState] = useState(INITIAL);
+  const mounted = useRef(true);
 
   const check = useCallback(async () => {
-    setState((current) => ({ ...current, status: 'checking', error: '' }));
+    if (!supabase) {
+      setState({
+        status: 'error',
+        user: null,
+        needsSetup: false,
+        notice: '',
+        error: supabaseConfigError,
+      });
+      return;
+    }
+
+    setState((current) => ({
+      ...current,
+      status: current.user ? 'ready' : 'checking',
+      error: '',
+    }));
+
     try {
-      const { needsSetup } = await api.authStatus();
-      if (needsSetup) {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+
+      if (!data.session) {
         setState({
           status: 'ready',
           user: null,
-          needsSetup: true,
+          needsSetup: false,
           notice: '',
           error: '',
         });
         return;
       }
 
-      try {
-        const { user } = await api.authMe();
+      const { user } = await api.authMe();
+      setState({
+        status: 'ready',
+        user,
+        needsSetup: false,
+        notice: '',
+        error: '',
+      });
+    } catch (err) {
+      if (err?.status === 401) {
         setState({
           status: 'ready',
-          user,
+          user: null,
           needsSetup: false,
           notice: '',
           error: '',
         });
-      } catch (err) {
-        if (err.status === 401) {
-          setState({
-            status: 'ready',
-            user: null,
-            needsSetup: false,
-            notice: '',
-            error: '',
-          });
-          return;
-        }
-        throw err;
+        return;
       }
-    } catch (err) {
       setState({
         status: 'error',
         user: null,
         needsSetup: false,
         notice: '',
-        error: err?.message || 'Сервер недоступен',
+        error: err?.message || 'Не удалось подключиться к Supabase',
       });
     }
   }, []);
 
   useEffect(() => {
+    mounted.current = true;
     check();
+    return () => {
+      mounted.current = false;
+    };
   }, [check]);
 
   useEffect(() => {
     return setUnauthorizedHandler(() => {
       setState((current) => ({
         ...current,
+        status: 'ready',
         user: null,
         notice: 'Сессия истекла. Войдите снова.',
+        error: '',
       }));
     });
   }, []);
+
+  useEffect(() => {
+    if (!supabase) return undefined;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted.current) return;
+
+      if (event === 'SIGNED_OUT' || !session) {
+        setState({
+          status: 'ready',
+          user: null,
+          needsSetup: false,
+          notice: '',
+          error: '',
+        });
+        return;
+      }
+
+      // supabase-js не любит дополнительные запросы внутри callback:
+      // профиль читаем следующим тиком, когда блокировка уже снята.
+      window.setTimeout(() => {
+        if (mounted.current) check();
+      }, 0);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [check]);
 
   const login = useCallback(async (username, password) => {
     const { user } = await api.login({ username, password });
@@ -127,10 +179,6 @@ export function AuthProvider({ children }) {
     return data.hint;
   }, []);
 
-  const recover = useCallback(async (payload) => {
-    await api.recover(payload);
-  }, []);
-
   const clearNotice = useCallback(() => {
     setState((current) => ({ ...current, notice: '' }));
   }, []);
@@ -143,10 +191,9 @@ export function AuthProvider({ children }) {
       register,
       logout,
       recoveryHint,
-      recover,
       clearNotice,
     }),
-    [state, check, login, register, logout, recoveryHint, recover, clearNotice]
+    [state, check, login, register, logout, recoveryHint, clearNotice]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

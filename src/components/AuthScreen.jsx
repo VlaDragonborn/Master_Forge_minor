@@ -12,23 +12,18 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import {
-  IconAlertCircle,
-  IconCircleCheck,
-  IconInfoCircle,
-} from '@tabler/icons-react';
+import { IconAlertCircle, IconInfoCircle } from '@tabler/icons-react';
 import BrandMark from './BrandMark.jsx';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import {
   USERNAME_HINT,
   PASSWORD_HINT,
-  PHRASE_HINT,
   HINT_HINT,
+  HINT_MIN,
+  HINT_MAX,
   DISPLAY_NAME_MAX,
   validateDisplayName,
-  validateHint,
   validatePassword,
-  validateRecoveryPhrase,
   validateUsername,
 } from '../lib/authValidation.js';
 import classes from './AuthScreen.module.css';
@@ -37,19 +32,13 @@ const EMPTY_FORM = {
   username: '',
   password: '',
   confirm: '',
-  phrase: '',
   hint: '',
   displayName: '',
 };
 
-function focusOrder(mode, recoverStep) {
-  if (mode === 'recover') {
-    return recoverStep === 'phrase'
-      ? ['phrase', 'password', 'confirm']
-      : ['username'];
-  }
+function focusOrder(mode) {
   if (mode === 'register') {
-    return ['username', 'password', 'confirm', 'phrase', 'hint', 'displayName'];
+    return ['username', 'password', 'confirm', 'hint', 'displayName'];
   }
   return ['username', 'password'];
 }
@@ -76,44 +65,35 @@ function AuthFrame({ children }) {
 export default function AuthScreen() {
   const {
     status,
-    needsSetup,
     notice,
     error: authError,
     check,
     login,
     register,
     recoveryHint,
-    recover,
     clearNotice,
   } = useAuth();
 
-  const [mode, setMode] = useState(needsSetup ? 'register' : 'login');
-  const [recoverStep, setRecoverStep] = useState('username');
+  const [mode, setMode] = useState('login');
   const [form, setForm] = useState(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [hint, setHint] = useState('');
+  const [hint, setHint] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const refs = {
     username: useRef(null),
     password: useRef(null),
     confirm: useRef(null),
-    phrase: useRef(null),
     hint: useRef(null),
     displayName: useRef(null),
   };
 
   useEffect(() => {
-    setMode(needsSetup ? 'register' : 'login');
-  }, [needsSetup]);
-
-  useEffect(() => {
     if (status !== 'ready') return;
-    const first = focusOrder(mode, recoverStep)[0];
+    const first = focusOrder(mode)[0];
     refs[first]?.current?.focus();
-  }, [status, mode, recoverStep]);
+  }, [status, mode]);
 
   function setField(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -124,28 +104,26 @@ export default function AuthScreen() {
       return next;
     });
     setFormError('');
+    if (key === 'username' && mode === 'recover') setHint(null);
   }
 
   function focusFirstInvalid(errors) {
-    const first = focusOrder(mode, recoverStep).find((key) => errors[key]);
+    const first = focusOrder(mode).find((key) => errors[key]);
     if (!first) return;
     window.requestAnimationFrame(() => refs[first]?.current?.focus());
   }
 
   function goMode(next) {
     setMode(next);
-    setRecoverStep('username');
     setFieldErrors({});
     setFormError('');
-    setSuccess('');
-    setHint('');
+    setHint(null);
     setSubmitting(false);
     clearNotice();
     setForm((current) => ({
       ...current,
       password: '',
       confirm: '',
-      phrase: '',
       hint: '',
       displayName: '',
     }));
@@ -153,6 +131,9 @@ export default function AuthScreen() {
 
   function errorMessage(err) {
     if (err?.status === 401) return 'Неверный логин или пароль';
+    if (err?.status === 409) return 'Логин уже занят';
+    if (err?.status === 404) return 'Пользователь не найден';
+    if (err?.status === 403) return err.message;
     return err?.message || 'Не удалось выполнить запрос';
   }
 
@@ -173,7 +154,6 @@ export default function AuthScreen() {
     setSubmitting(true);
     setFieldErrors({});
     setFormError('');
-    setSuccess('');
     clearNotice();
     try {
       await login(username.value, form.password);
@@ -194,10 +174,10 @@ export default function AuthScreen() {
     if (!errors.password && form.password !== form.confirm) {
       errors.confirm = 'Пароли не совпадают';
     }
-    const phrase = validateRecoveryPhrase(form.phrase);
-    if (phrase.error) errors.phrase = phrase.error;
-    const hintValue = validateHint(form.hint, form.phrase);
-    if (hintValue.error) errors.hint = hintValue.error;
+    const hintValue = form.hint.trim();
+    if (hintValue && (hintValue.length < HINT_MIN || hintValue.length > HINT_MAX)) {
+      errors.hint = HINT_HINT;
+    }
     const displayName = validateDisplayName(form.displayName);
     if (displayName.error) errors.displayName = displayName.error;
 
@@ -210,14 +190,12 @@ export default function AuthScreen() {
     setSubmitting(true);
     setFieldErrors({});
     setFormError('');
-    setSuccess('');
     clearNotice();
     try {
       await register({
         username: username.value,
         password: form.password,
-        recoveryPhrase: form.phrase,
-        recoveryHint: hintValue.value,
+        recoveryHint: hintValue || null,
         displayName: displayName.value,
       });
     } catch (err) {
@@ -237,6 +215,7 @@ export default function AuthScreen() {
     const errors = {};
     const username = validateUsername(form.username);
     if (username.error) errors.username = username.error;
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       focusFirstInvalid(errors);
@@ -246,66 +225,13 @@ export default function AuthScreen() {
     setSubmitting(true);
     setFieldErrors({});
     setFormError('');
-    setSuccess('');
     try {
-      const nextHint = await recoveryHint(username.value);
-      setHint(nextHint);
-      setRecoverStep('phrase');
+      const value = await recoveryHint(username.value);
+      setHint(value || '');
     } catch (err) {
       if (err?.status === 404) {
         setFieldErrors({ username: 'Пользователь не найден' });
         window.requestAnimationFrame(() => refs.username.current?.focus());
-      } else {
-        setFormError(errorMessage(err));
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleRecover(event) {
-    event.preventDefault();
-    const errors = {};
-    const phrase = validateRecoveryPhrase(form.phrase);
-    if (phrase.error) errors.phrase = phrase.error;
-    const password = validatePassword(form.password);
-    if (password.error) errors.password = password.error;
-    if (!errors.password && form.password !== form.confirm) {
-      errors.confirm = 'Пароли не совпадают';
-    }
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      focusFirstInvalid(errors);
-      return;
-    }
-
-    setSubmitting(true);
-    setFieldErrors({});
-    setFormError('');
-    setSuccess('');
-    try {
-      await recover({
-        username: form.username.trim().toLowerCase(),
-        recoveryPhrase: form.phrase,
-        newPassword: form.password,
-      });
-      clearNotice();
-      setSuccess('Пароль изменён. Войдите с новым паролем.');
-      setMode('login');
-      setRecoverStep('username');
-      setHint('');
-      setFieldErrors({});
-      setFormError('');
-      setForm((current) => ({
-        ...current,
-        password: '',
-        confirm: '',
-        phrase: '',
-      }));
-    } catch (err) {
-      if (err?.status === 401) {
-        setFieldErrors({ phrase: 'Неверная кодовая фраза' });
-        window.requestAnimationFrame(() => refs.phrase.current?.focus());
       } else {
         setFormError(errorMessage(err));
       }
@@ -334,9 +260,9 @@ export default function AuthScreen() {
           color="red"
           variant="light"
           icon={<IconAlertCircle size={18} />}
-          title="Не удалось связаться с сервером"
+          title="Не удалось подключиться к Supabase"
         >
-          {authError || 'Сервер недоступен. Проверьте, что API запущен.'}
+          {authError || 'Проверьте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в .env.local.'}
         </Alert>
         <Button fullWidth onClick={check}>
           Повторить
@@ -345,7 +271,7 @@ export default function AuthScreen() {
     );
   }
 
-  const isRegister = mode === 'register' || needsSetup;
+  const isRegister = mode === 'register';
   const isRecover = mode === 'recover';
 
   return (
@@ -358,7 +284,7 @@ export default function AuthScreen() {
               Кузница Мастера
             </Title>
             <Text className={classes.sub}>
-              {needsSetup ? 'первый запуск' : isRecover ? 'восстановление доступа' : 'вход мастера'}
+              {isRecover ? 'восстановление доступа' : 'вход мастера'}
             </Text>
           </div>
 
@@ -370,27 +296,6 @@ export default function AuthScreen() {
             >
               {notice}
             </Alert>
-          )}
-
-          {success && (
-            <Alert
-              color="forest"
-              variant="light"
-              icon={<IconCircleCheck size={18} />}
-            >
-              {success}
-            </Alert>
-          )}
-
-          {needsSetup && (
-            <Stack gap="xs">
-              <Title order={2} className={classes.heading}>
-                Создайте аккаунт мастера
-              </Title>
-              <Text className={classes.helper}>
-                Этот аккаунт получит сохранённые карточки.
-              </Text>
-            </Stack>
           )}
 
           {isRecover && (
@@ -409,7 +314,7 @@ export default function AuthScreen() {
             </Alert>
           )}
 
-          {!isRecover && !needsSetup && (
+          {!isRecover && (
             <SegmentedControl
               fullWidth
               value={mode}
@@ -422,7 +327,7 @@ export default function AuthScreen() {
             />
           )}
 
-          {isRecover && recoverStep === 'username' && (
+          {isRecover && (
             <form onSubmit={handleHint} noValidate>
               <Stack gap="md">
                 <Text className={classes.helper}>
@@ -440,61 +345,24 @@ export default function AuthScreen() {
                 <Button type="submit" fullWidth loading={submitting}>
                   Показать подсказку
                 </Button>
-                <Anchor
-                  component="button"
-                  type="button"
-                  className={classes.link}
-                  onClick={() => goMode('login')}
-                >
-                  Назад ко входу
-                </Anchor>
-              </Stack>
-            </form>
-          )}
 
-          {isRecover && recoverStep === 'phrase' && (
-            <form onSubmit={handleRecover} noValidate>
-              <Stack gap="md">
-                <Alert
-                  color="brass"
-                  variant="light"
-                  icon={<IconInfoCircle size={18} />}
-                  title="Подсказка"
-                >
-                  {hint}
-                </Alert>
-                <PasswordInput
-                  ref={refs.phrase}
-                  label="Кодовая фраза"
-                  value={form.phrase}
-                  onChange={(event) => setField('phrase', event.currentTarget.value)}
-                  error={fieldErrors.phrase}
-                  description={PHRASE_HINT}
-                  autoComplete="off"
-                  disabled={submitting}
-                />
-                <PasswordInput
-                  ref={refs.password}
-                  label="Новый пароль"
-                  value={form.password}
-                  onChange={(event) => setField('password', event.currentTarget.value)}
-                  error={fieldErrors.password}
-                  description={PASSWORD_HINT}
-                  autoComplete="new-password"
-                  disabled={submitting}
-                />
-                <PasswordInput
-                  ref={refs.confirm}
-                  label="Повтори новый пароль"
-                  value={form.confirm}
-                  onChange={(event) => setField('confirm', event.currentTarget.value)}
-                  error={fieldErrors.confirm}
-                  autoComplete="new-password"
-                  disabled={submitting}
-                />
-                <Button type="submit" fullWidth loading={submitting}>
-                  Сменить пароль
-                </Button>
+                {hint !== null && (
+                  <>
+                    <Alert
+                      color="brass"
+                      variant="light"
+                      icon={<IconInfoCircle size={18} />}
+                      title="Подсказка"
+                    >
+                      {hint || 'Подсказка не задана.'}
+                    </Alert>
+                    <Text className={classes.helper}>
+                      Сброс пароля выполняет владелец проекта Supabase. Кодовой
+                      фразы и самостоятельного сброса больше нет.
+                    </Text>
+                  </>
+                )}
+
                 <Anchor
                   component="button"
                   type="button"
@@ -543,7 +411,7 @@ export default function AuthScreen() {
             </form>
           )}
 
-          {!isRecover && isRegister && (
+          {isRegister && (
             <form onSubmit={handleRegister} noValidate>
               <Stack gap="md">
                 <TextInput
@@ -575,23 +443,13 @@ export default function AuthScreen() {
                   autoComplete="new-password"
                   disabled={submitting}
                 />
-                <PasswordInput
-                  ref={refs.phrase}
-                  label="Кодовая фраза"
-                  value={form.phrase}
-                  onChange={(event) => setField('phrase', event.currentTarget.value)}
-                  error={fieldErrors.phrase}
-                  description={PHRASE_HINT}
-                  autoComplete="off"
-                  disabled={submitting}
-                />
                 <TextInput
                   ref={refs.hint}
                   label="Подсказка"
                   value={form.hint}
                   onChange={(event) => setField('hint', event.currentTarget.value)}
                   error={fieldErrors.hint}
-                  description={HINT_HINT}
+                  description={`Необязательно, ${HINT_MIN}–${HINT_MAX} символов`}
                   autoComplete="off"
                   disabled={submitting}
                 />
@@ -609,8 +467,8 @@ export default function AuthScreen() {
                   Создать аккаунт
                 </Button>
                 <Text className={classes.helper}>
-                  Email и телефон не нужны. Кодовая фраза понадобится, если вы
-                  забудете пароль.
+                  Email и телефон не нужны. Подсказка необязательна; сброс пароля
+                  выполняет владелец проекта Supabase.
                 </Text>
               </Stack>
             </form>
