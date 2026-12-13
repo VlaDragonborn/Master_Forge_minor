@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed": "node --env-file-if-exists=.env.local scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.0",
