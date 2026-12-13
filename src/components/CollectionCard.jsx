@@ -14,12 +14,27 @@ export default function CollectionCard({ item, onOpen, onDelete }) {
       ? badges.find((badge) => difficultyValueFromLabel(badge)) ?? null
       : null;
   const difficultyValue = difficultyValueFromLabel(difficultyLabel);
+
+  // Клик по карточке открывает модалку. Кнопка «Открыть» остаётся как
+  // основной путь с клавиатуры и на тач-устройствах.
+  const openFromCard = (event) => {
+    // Клик по вложенным кнопкам, ссылкам и полям обрабатывают они сами.
+    if (event.target.closest('button, a, input, textarea, select, [role="menuitem"]')) {
+      return;
+    }
+    // Не открывать, если пользователь только что выделял текст.
+    const selection = typeof window !== 'undefined' ? window.getSelection() : null;
+    if (selection && String(selection).length > 0) return;
+    onOpen(item);
+  };
+
   return (
     <Card
       component="article"
       className={classes.card}
       data-type={item.type}
       aria-labelledby={`saved-title-${item.id}`}
+      onClick={openFromCard}
     >
       <Group gap={6} className={classes.badges}>
         <Badge

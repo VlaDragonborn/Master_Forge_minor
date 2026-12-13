@@ -9,6 +9,7 @@
   border: 1px solid var(--dm-border);
   border-radius: var(--mantine-radius-lg);
   overflow: hidden;
+  cursor: pointer;
   transition:
     transform 150ms ease,
     border-color 150ms ease,
