@@ -5,14 +5,13 @@
   "type": "module",
   "description": "Кузница Мастера — генератор NPC, событий, лута и боёв для D&D 5e",
   "scripts": {
-    "dev": "concurrently -n api,web -c yellow,cyan \"node server/index.js\" \"vite\"",
-    "dev:api": "node server/index.js",
-    "dev:web": "vite",
-    "build": "vite build",
+    "dev": "vite",
+    "build": "vite build --mode production && node scripts/copy-404.mjs",
+    "build:local": "vite build --mode development && node scripts/copy-404.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "start": "node --env-file-if-exists=.env server/main.js"
+    "seed": "node --env-file-if-exists=.env.local scripts/seed.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.0",

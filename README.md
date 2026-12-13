@@ -42,9 +42,14 @@ npm run dev               # http://127.0.0.1:5173
 ## Сборка и публикация
 
 ```bash
-npm run build     # dist/ с base=/<repo>/
-npm test          # unit-тесты
+npm run dev                                  # локально, base '/'
+npm run build:local && npm run preview        # локальная сборка, :4173
+VITE_BASE=/<repo>/ npm run build             # прод-сборка для Pages
+npm test                                      # unit-тесты
 ```
+
+Код один и тот же: локально и на Pages отличаются только `VITE_BASE` и адрес
+Supabase. Подробно — [docs/environments.md](docs/environments.md).
 
 Публикация — GitHub Actions: `.github/workflows/pages.yml` собирает `dist/`,
 прогоняет тесты и выкладывает артефакт через `actions/deploy-pages`.
