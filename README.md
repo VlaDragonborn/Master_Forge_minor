@@ -30,6 +30,10 @@ cp .env.example .env.local   # заполнить VITE_SUPABASE_URL и VITE_SUPA
 npm run dev               # http://127.0.0.1:5173
 ```
 
+Отдельной локальной базы нет: и `npm run dev`, и опубликованный сайт работают с
+одним проектом Supabase, поэтому карточка, созданная локально, появится на
+публичной версии. Подробности — [docs/environments.md](docs/environments.md).
+
 Переменные окружения читает Vite и вшивает в сборку:
 
 | Переменная | Назначение |
@@ -73,8 +77,9 @@ npm run test:e2e   # Playwright smoke по публичному URL
 ```
 
 Юнит-тесты генераторов, экспорта карточки и валидации работают без сети.
-Изоляция пользователей проверяется RLS-тестами Supabase (`tests/rls/`): им
-нужен тестовый проект или локальный `supabase start`. Smoke (`tests/e2e/`)
+RLS-тесты Supabase (`tests/rls/`) требуют локального Supabase через Docker
+(`.env.test`); без него файл пропускается — сейчас он пропускается, а изоляция
+проверена вручную на боевом проекте. Smoke (`tests/e2e/`)
 ходит по публичному адресу и требует `SMOKE_TEST_USERNAME` и
 `SMOKE_TEST_PASSWORD`; в CI они берутся из Actions Secrets. Реестр проверок —
 в [docs/testing.md](docs/testing.md), аудит — в
@@ -99,8 +104,10 @@ create policy items_owner on public.items
 
 У `anon` нет ни одной политики, поэтому без входа не видно ни строки.
 
-SQL схемы, политик и демо-данных лежит в `supabase/` (`schema.sql`,
-`policies.sql`, `seed.sql`) — применяется в SQL Editor или через `npm run seed`.
+SQL схемы, политик и аккаунтов лежит в `supabase/` (`schema.sql`,
+`policies.sql`, `seed.sql`) и применяется в SQL Editor. Отдельно `npm run seed`
+создаёт 4 демо-карточки через Admin API — их содержимое генерируется тем же
+кодом, что и в приложении.
 
 ## Скачивание карточки
 

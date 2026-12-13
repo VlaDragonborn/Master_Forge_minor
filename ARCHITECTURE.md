@@ -266,6 +266,7 @@ Supabase (Database → Backups).
 | копия | `select` + `insert` на клиенте |
 | удаление | `from('items').delete().eq('id', id)` |
 | настройки | `user_settings` select/upsert по `(user_id, key)` |
+| подсказка при забытом пароле | `rpc('get_recovery_hint', { p_username })` — `security definer`, отдаёт только `hint` |
 | экспорт | клиент собирает JSON из `items` и `user_settings` |
 
 Ошибки. Нарушение RLS возвращает не `403`, а `0` строк: UI показывает
