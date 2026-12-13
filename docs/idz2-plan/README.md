@@ -2,7 +2,7 @@
 
 > **Исторический документ (до 13.12.2026).** Описывает версию Express + SQLite + Render и не является инструкцией по текущему коду. Актуальная архитектура — [README.md](../../README.md), [PRD.md](../../PRD.md) §16 и [13-supabase-pages-migration.md](13-supabase-pages-migration.md).
 
-**Статус:** черновик на согласование.  
+**Статус:** исторический план; этапы 1–11 закрыты, 6 заменён этапом 13, финал (12) — после слияния.  
 **Дата:** 12.12.2026.  
 **Дедлайн ИДЗ2:** 13.12.2026, конец дня.  
 **Peer review:** до 18.12.2026.
@@ -29,9 +29,9 @@
 | Продукт | 4 генератора, коллекция, вход, изоляция карточек | [PRD.md](../../PRD.md) §2–4, §16; [README.md](../../README.md) |
 | Данные | SQLite WAL, `user_version = 2`, миграции v1/v2, локальные `test_user`/`test2` | [ARCHITECTURE.md](../../ARCHITECTURE.md) §6; [README.md](../../README.md) |
 | Сборка | `npm run build` проходит, `dist/` есть | [package.json](../../package.json); [README.md](../../README.md) §«Проверки» |
-| Git | репозитория нет | [ARCHITECTURE.md](../../ARCHITECTURE.md) §12 |
-| Тесты | нет файлов, зависимостей и скрипта `test` | [package.json](../../package.json); [PRD.md](../../PRD.md) §11 |
-| CI/CD | нет `.github/`, workflow и деплоя | [ARCHITECTURE.md](../../ARCHITECTURE.md) §13.2 |
+| Git | репозитория нет (состояние на 12.12.2026) | [ARCHITECTURE.md](../../ARCHITECTURE.md) §12 |
+| Тесты | нет файлов, зависимостей и скрипта `test` (состояние на 12.12.2026) | [package.json](../../package.json); [PRD.md](../../PRD.md) §11 |
+| CI/CD | нет `.github/`, workflow и деплоя (состояние на 12.12.2026) | [ARCHITECTURE.md](../../ARCHITECTURE.md) §13.2 |
 | Публикация | сервер слушает `127.0.0.1`, `registrationOpen: true` захардкожен, нет `trust proxy`, seed и security headers | [server/index.js](../../server/index.js); [ARCHITECTURE.md](../../ARCHITECTURE.md) §3, §12 |
 | Окружение | нет `.env.example`; сервер не читает `.env` | [package.json](../../package.json); [.gitignore](../../.gitignore) |
 | README | устарел: пути к `REFLECTION.md`/`SUBMISSION.md`, нет тестов, деплоя и демо-доступа | [README.md](../../README.md) §«Структура», §«Проверки» |
@@ -51,20 +51,20 @@
 
 | # | Этап | Файл | Время | Зависит от | Статус |
 |---|---|---|---|---:|---|
-| 1 | Git-база и гигиена | [01-git-baseline.md](01-git-baseline.md) | 45 мин | согласование плана | ☐ |
-| 2 | Кнопка скачивания карточки (TXT/MD) | [02-card-export.md](02-card-export.md) | 1,5–2,5 ч | этап 1 | ☐ |
-| 3 | Тесты, первая порция | [03-tests-first-batch.md](03-tests-first-batch.md) | 2 ч | этап 2 | ☐ |
-| 4 | Тесты, вторая порция | [04-tests-second-batch.md](04-tests-second-batch.md) | 2 ч | этап 3 | ☐ |
-| 5 | Прод-готовность, сохранность и демо-данные | [05-production-readiness.md](05-production-readiness.md) | 4–5 ч | этап 4 | ☐ |
-| 6 | Первый деплой на Render | [06-render-deploy.md](06-render-deploy.md) | 2–3 ч + ожидание | этап 5, аккаунты Render и Supabase | ☐ |
-| 7 | CI/CD: тесты, сборка, деплой | [07-ci-cd.md](07-ci-cd.md) | 1,5 ч | этап 6 | ☐ |
-| 8 | Ручная проверка по HTTPS | [08-manual-check.md](08-manual-check.md) | 1 ч | этап 7 | ☐ |
-| 9 | Playwright smoke | [09-playwright-smoke.md](09-playwright-smoke.md) | 2 ч | этап 8 | ☐ |
-| 10 | Аудит безопасности | [10-security-audit.md](10-security-audit.md) | 1,5 ч | этап 9 | ☐ |
-| 11 | README, `.env.example`, сдача | [11-docs-submission.md](11-docs-submission.md) | 1,5 ч | этап 10 | ☐ |
-| 12 | Финал: merge, тег, отправка | [12-final-merge.md](12-final-merge.md) | 45 мин | этапы 1–11 | ☐ |
+| 1 | Git-база и гигиена | [01-git-baseline.md](01-git-baseline.md) | 45 мин | согласование плана | ☑ |
+| 2 | Кнопка скачивания карточки (TXT/MD) | [02-card-export.md](02-card-export.md) | 1,5–2,5 ч | этап 1 | ☑ |
+| 3 | Тесты, первая порция | [03-tests-first-batch.md](03-tests-first-batch.md) | 2 ч | этап 2 | ☑ |
+| 4 | Тесты, вторая порция | [04-tests-second-batch.md](04-tests-second-batch.md) | 2 ч | этап 3 | ☑ |
+| 5 | Прод-готовность, сохранность и демо-данные | [05-production-readiness.md](05-production-readiness.md) | 4–5 ч | этап 4 | ☑ (заменён 13) |
+| 6 | Первый деплой на Render | [06-render-deploy.md](06-render-deploy.md) | 2–3 ч + ожидание | этап 5, аккаунты Render и Supabase | ⊘ (заменён 13) |
+| 7 | CI/CD: тесты, сборка, деплой | [07-ci-cd.md](07-ci-cd.md) | 1,5 ч | этап 6 | ☑ |
+| 8 | Ручная проверка по HTTPS | [08-manual-check.md](08-manual-check.md) | 1 ч | этап 7 | ◐ |
+| 9 | Playwright smoke | [09-playwright-smoke.md](09-playwright-smoke.md) | 2 ч | этап 8 | ☑ |
+| 10 | Аудит безопасности | [10-security-audit.md](10-security-audit.md) | 1,5 ч | этап 9 | ☑ |
+| 11 | README, `.env.example`, сдача | [11-docs-submission.md](11-docs-submission.md) | 1,5 ч | этап 10 | ☑ |
+| 12 | Финал: merge, тег, отправка | [12-final-merge.md](12-final-merge.md) | 45 мин | этапы 1–11 | ◐ |
 
-Статусы: ☐ не начат, ◐ в работе, ☑ готов, ⚠ блокер. После каждого этапа статус обновляется здесь, а в файле этапа записывается артефакт проверки.
+Статусы: ☐ не начат, ◐ в работе, ☑ готов, ⊘ заменён другим этапом, ⚠ блокер. После каждого этапа статус обновляется здесь, а в файле этапа записывается артефакт проверки.
 
 ## 4. Критический путь и расписание
 

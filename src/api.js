@@ -168,15 +168,6 @@ function validateItem(body) {
 export const api = {
   health: async () => ({ ok: true, service: 'dm-forge', mode: 'supabase' }),
 
-  authStatus: async () => {
-    const { data } = await client().auth.getSession();
-    return {
-      needsSetup: false,
-      registrationOpen: true,
-      authenticated: Boolean(data?.session),
-    };
-  },
-
   authMe: async () => {
     const user = await requireUser();
     return { user: await profileFor(user) };

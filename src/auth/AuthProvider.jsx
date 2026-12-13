@@ -15,7 +15,6 @@ const AuthContext = createContext(null);
 const INITIAL = {
   status: 'checking',
   user: null,
-  needsSetup: false,
   notice: '',
   error: '',
 };
@@ -29,7 +28,6 @@ export function AuthProvider({ children }) {
       setState({
         status: 'error',
         user: null,
-        needsSetup: false,
         notice: '',
         error: supabaseConfigError,
       });
@@ -50,7 +48,6 @@ export function AuthProvider({ children }) {
         setState({
           status: 'ready',
           user: null,
-          needsSetup: false,
           notice: '',
           error: '',
         });
@@ -61,7 +58,6 @@ export function AuthProvider({ children }) {
       setState({
         status: 'ready',
         user,
-        needsSetup: false,
         notice: '',
         error: '',
       });
@@ -70,7 +66,6 @@ export function AuthProvider({ children }) {
         setState({
           status: 'ready',
           user: null,
-          needsSetup: false,
           notice: '',
           error: '',
         });
@@ -79,7 +74,6 @@ export function AuthProvider({ children }) {
       setState({
         status: 'error',
         user: null,
-        needsSetup: false,
         notice: '',
         error: err?.message || 'Не удалось подключиться к Supabase',
       });
@@ -118,7 +112,6 @@ export function AuthProvider({ children }) {
         setState({
           status: 'ready',
           user: null,
-          needsSetup: false,
           notice: '',
           error: '',
         });
@@ -140,7 +133,6 @@ export function AuthProvider({ children }) {
     setState({
       status: 'ready',
       user,
-      needsSetup: false,
       notice: '',
       error: '',
     });
@@ -152,7 +144,6 @@ export function AuthProvider({ children }) {
     setState({
       status: 'ready',
       user,
-      needsSetup: false,
       notice: '',
       error: '',
     });
@@ -168,7 +159,6 @@ export function AuthProvider({ children }) {
     setState({
       status: 'ready',
       user: null,
-      needsSetup: false,
       notice: '',
       error: '',
     });

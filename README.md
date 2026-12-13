@@ -99,8 +99,10 @@ create policy items_owner on public.items
 
 У `anon` нет ни одной политики, поэтому без входа не видно ни строки.
 
-SQL схемы, политик и демо-данных лежит в `supabase/` (`schema.sql`,
-`policies.sql`, `seed.sql`) — применяется в SQL Editor или через `npm run seed`.
+SQL схемы, политик и аккаунтов лежит в `supabase/` (`schema.sql`,
+`policies.sql`, `seed.sql`) и применяется в SQL Editor. Отдельно `npm run seed`
+создаёт 4 демо-карточки через Admin API — их содержимое генерируется тем же
+кодом, что и в приложении.
 
 ## Скачивание карточки
 
