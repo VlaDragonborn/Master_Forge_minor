@@ -10,98 +10,88 @@
 
 «Кузница Мастера» — локальное веб-приложение для мастера D&D 5e. Мастер выбирает тип заготовки — NPC, событие, лут или бой, — задаёт параметры, генерирует карточку и сохраняет удачное в коллекцию.
 
-В v4.1 входят:
+В v4.3 входят:
 
 - четыре генератора;
 - параметры, зависящие от типа;
 - карточка результата;
 - коллекция с фильтром, поиском, редактированием названия и заметки, копированием и удалением;
-- вход по уникальному логину и паролю, cookie-сессия, восстановление по кодовой фразе;
-- изоляция карточек и настроек по пользователю;
-- хранение карточек и последних параметров на локальном сервере в SQLite.
+- вход через Supabase Auth по логину и паролю;
+- изоляция карточек и настроек через RLS;
+- хранение карточек и последних параметров в Supabase Postgres;
+- публикация статики на GitHub Pages.
 
-В v4.1 не входят:
+В v4.3 не входят:
 
-- email, телефон, OAuth и SMTP; восстановление только по кодовой фразе;
-- облако и внешние сервисы;
+- подтверждение email, телефон, OAuth и SMTP;
+- восстановление по кодовой фразе (удалено вместе с собственным сервером);
+- облако и внешние сервисы, кроме Supabase;
 - совместная работа;
 - загрузка изображений;
 - трекер боя, броски кубиков и листы персонажей;
 - светлая тема и UI-экспорт коллекции.
 
-Архитектурная граница: браузер + локальный Node-сервер + локальный файл SQLite. Внешних API нет.
+Архитектурная граница: браузер + Supabase (Auth, Postgres, RLS). Собственного сервера нет;
+единственная внешняя зависимость — Supabase.
 
 ## 2. Части приложения
 
 | Часть | Где находится | Ответственность |
 |---|---|---|
-| SPA-клиент | `src/` | интерфейс, состояние, генераторы, вызовы API |
-| Auth-клиент | `src/auth/AuthProvider.jsx`, `src/components/AuthScreen.jsx` | сессия, вход/регистрация/восстановление |
-| REST API | `server/index.js` | маршруты, auth-middleware, валидация, раздача `dist/` |
-| Auth-слой | `server/auth.js` | scrypt, cookie, rate limit, `requireAuth`, `Origin` |
-| Миграции | `server/migrations.js` | резервные копии, v1/v2, перенос старых данных |
-| Слой БД | `server/db.js` | схема, запросы по `user_id`, сессии, JSON |
-| База | `data/dmforge.db` | карточки, пользователи, сессии, настройки |
-| Статика | `public/`, `dist/` | иконки, шрифты, собранный клиент |
+| SPA-клиент | `src/` | интерфейс, состояние, генераторы, вызовы Supabase |
+| Клиент данных | `src/api.js` + `src/lib/supabase.js` | `supabase-js`, запросы к таблицам, обработка 401 |
+| Auth-клиент | `src/auth/AuthProvider.jsx`, `src/components/AuthScreen.jsx` | сессия Supabase, вход/регистрация/выход |
+| База | Supabase Postgres | `profiles`, `items`, `user_settings` |
+| Изоляция | RLS-политики в Supabase | строка видна только владельцу |
+| Схема и данные | `supabase/schema.sql`, `policies.sql`, `seed.sql` | таблицы, политики, демо-данные |
+| Публикация | GitHub Pages + Actions | статика `dist/`, HTTPS, домен `*.github.io` |
 | Документация | `PRD.md`, `DESIGN.md`, `README.md`, `archive/` | требования, стиль, описание, история |
-
-Общая схема:
 
 ```text
 ┌─────────────────────────────────────────────┐
 │ Браузер                                     │
-│  React SPA (Vite)                           │
+│  React SPA (Vite, GitHub Pages)             │
 │   ├─ src/generators/*  — чистая генерация   │
 │   ├─ src/components/*  — Mantine + CSS      │
 │   ├─ src/hooks/*       — состояние          │
-│   ├─ src/auth/*        — сессия и 401       │
-│   └─ src/api.js        — fetch('/api/...')  │
+│   ├─ src/auth/*        — сессия Supabase    │
+│   └─ src/api.js        — запросы к таблицам │
 └──────────────────┬──────────────────────────┘
-                   │ HTTP JSON + cookie sid
+                   │ HTTPS, JWT, anon key
                    ▼
 ┌─────────────────────────────────────────────┐
-│ Node.js + Express 5, 127.0.0.1:3001         │
-│   ├─ маршруты /api/*                        │
-│   ├─ auth: scrypt, cookie, rate limit       │
-│   ├─ валидация                              │
-│   ├─ server/db.js + migrations.js           │
-│   └─ раздача dist/ в продакшене             │
-└──────────────────┬──────────────────────────┘
-                   ▼
-┌─────────────────────────────────────────────┐
-│ SQLite: data/dmforge.db, режим WAL          │
-│   ├─ users                                  │
-│   ├─ sessions                               │
-│   ├─ items (user_id NOT NULL)               │
-│   └─ user_settings                          │
+│ Supabase                                    │
+│   ├─ Auth: логин/пароль, сессии, JWT        │
+│   ├─ Postgres: profiles, items, settings    │
+│   └─ RLS: user_id = auth.uid()              │
 └─────────────────────────────────────────────┘
 ```
 
-В разработке Vite слушает `:5173` и проксирует `/api` на `:3001`. В продакшене Express отдаёт и API, и собранный клиент на `:3001`.
+Собственного сервера нет: `server/` удалён, поэтому нет ни Express, ни SQLite,
+ни cookie-сессий, ни снапшотов базы.
 
 ## 3. Запуск и окружение
 
 | Режим | Команда | Что происходит |
 |---|---|---|
-| Разработка | `npm run dev` | `concurrently` запускает API и Vite; клиент на `:5173`, API на `:3001` |
-| Только API | `npm run dev:api` | `node server/index.js` |
-| Только клиент | `npm run dev:web` | `vite` |
-| Сборка | `npm run build` | `vite build` → `dist/` |
-| Продакшен | `node server/index.js` | API + статика `dist/` на `:3001` |
+| Разработка | `npm run dev` | Vite на `:5173`, клиент ходит в Supabase напрямую |
+| Сборка | `npm run build` | `vite build` → `dist/` с `base=/<repo>/` |
+| Проверка сборки | `npm run preview` | локально раздаёт `dist/` |
+| Тесты | `npm test` | unit + RLS (если настроен тестовый проект) |
+| Демо-данные | `npm run seed` | создаёт аккаунты A/B и карточки через `service_role` |
+| Публикация | GitHub Actions | сборка, тесты, `deploy-pages` |
 
 Переменные окружения:
 
-| Переменная | Назначение | Значение по умолчанию |
+| Переменная | Назначение | Попадает в бандл |
 |---|---|---|
-| `PORT` | порт API | `3001` |
-| `DM_FORGE_DB` | путь к SQLite | `data/dmforge.db` |
-| `DM_FORGE_BACKUP_DIR` | каталог резервных копий | `backups/` |
-| `VITE_API_TARGET` | куда Vite проксирует `/api` | `http://127.0.0.1:3001` |
-| `APP_ORIGIN` | разрешённый Origin через запятую | dev-origins и `Host` |
-| `COOKIE_SECURE` | принудительно включить/выключить `Secure` cookie | `NODE_ENV === 'production'` |
-| `NODE_ENV` | режим; `production` включает `Secure` cookie | не задан |
+| `VITE_SUPABASE_URL` | URL проекта | да, публично |
+| `VITE_SUPABASE_ANON_KEY` | publishable key | да, публично |
+| `SUPABASE_SERVICE_ROLE_KEY` | Admin API для seed и миграции | **нет**, только серверный скрипт |
 
-Сервер слушает только `127.0.0.1`. Наружу приложение не опубликовано. В продакшене с `NODE_ENV=production` cookie получает `Secure`, поэтому нужен HTTPS; для локального http оставьте `COOKIE_SECURE=false`.
+В настройках Supabase Auth: включён провайдер Email, **Confirm email выключен**,
+Site URL и Redirect URLs указывают на адрес GitHub Pages. Без этого вход после
+регистрации не работает.
 
 ## 4. Сущности и поля
 
@@ -164,38 +154,30 @@ key = "params"
 value = {"type":"npc","level":5,...}
 ```
 
-Настройки принадлежат пользователю; `GET/PUT /api/settings` работают только с его строками. Клиент при загрузке валидирует и зажимает параметры в допустимые диапазоны; если настройки недоступны, работает с дефолтами.
+Настройки принадлежат пользователю; RLS не даёт прочитать или записать чужие строки `user_settings`. Клиент при загрузке валидирует и зажимает параметры в допустимые диапазоны; если настройки недоступны, работает с дефолтами.
 
-### 4.3. Пользователь и сессия (`users`, `sessions`)
+### 4.3. Пользователь (`auth.users`, `profiles`)
 
-`users`:
+Аутентификацию ведёт Supabase Auth: логин, пароль, сессии и JWT хранятся у него.
+Приложение не видит и не хранит пароли и не имеет таблицы `sessions`.
 
-| Поле | Тип | Ограничение | Назначение |
-|---|---|---|---|
-| `id` | TEXT | PK, uuid | идентификатор |
-| `username` | TEXT | UNIQUE, lower-case, 3–32 | логин |
-| `password_hash` | TEXT | scrypt | хеш пароля |
-| `recovery_phrase_hash` | TEXT | scrypt | хеш кодовой фразы |
-| `recovery_hint` | TEXT | 3–120 | подсказка в открытом виде |
-| `display_name` | TEXT | 1–80, nullable | имя для шапки |
-| `created_at` | TEXT | ISO | дата регистрации |
+| Поле `profiles` | Тип | Смысл |
+|---|---|---|
+| `id` | uuid | совпадает с `auth.users.id` |
+| `username` | text unique | логин 3–32, нижний регистр |
+| `display_name` | text | отображаемое имя, 1–80 |
+| `recovery_hint` | text | подсказка, 3–120, открытая |
+| `created_at` | timestamptz | дата регистрации |
 
-`sessions`:
-
-| Поле | Тип | Ограничение | Назначение |
-|---|---|---|---|
-| `id` | TEXT | PK | SHA-256 хэш токена, не сам токен |
-| `user_id` | TEXT | FK → users, `NOT NULL` | владелец сессии |
-| `created_at` | TEXT | ISO | создание |
-| `expires_at` | TEXT | ISO | срок, 30 дней |
-
-Сессия живёт в SQLite, поэтому переживает F5 и перезапуск сервера. Сырой токен хранится только в `HttpOnly` cookie `sid`.
+Строка создаётся триггером `handle_new_user` при регистрации; `username` и
+`display_name` приходят из `raw_user_meta_data`. Для Supabase Auth логин
+отображается как `<username>@dmforge.local`.
 
 ### 4.4. Справочники
 
 Локации, расы, тоны, источники, категории лута, монстры и сокровища — это **не таблицы БД**, а статические JS-модули в `src/data/`.
 
-`src/data/meta.js` собирает из них публичный ответ `/api/meta`. Сервер импортирует этот модуль напрямую:
+`src/data/meta.js` собирает из них `getMeta()`. Модуль живёт в бандле клиента, сетевой запрос не нужен:
 
 ```js
 import { getMeta } from '../src/data/meta.js';
@@ -243,155 +225,94 @@ import { getMeta } from '../src/data/meta.js';
 
 ## 6. Хранение данных
 
-- СУБД: SQLite.
-- Драйвер: `better-sqlite3`.
-- Файл: `data/dmforge.db` или путь из `DM_FORGE_DB`.
-- Режим журнала: WAL.
-- Внешние ключи: включены.
-- Схема создаётся и обновляется при импорте `server/db.js` через `server/migrations.js`.
-- Версия схемы: `PRAGMA user_version = 2`; миграции v1/v2 идемпотентны.
-- v1 создаёт auth-таблицы и nullable `items.user_id`; v2 при первом пользователе делает `user_id NOT NULL`, переносит `settings` в `user_settings` и удаляет `settings`.
-- `content` и `value` хранятся как TEXT с JSON; при чтении парсятся.
-- `created_at` — ISO-строка; сортировка лексикографическая, для ISO-дат это корректно.
-- `id` — UUID v4, генерируется на сервере; `users.id` и `items.id` — независимые UUID.
-
-DDL:
+- СУБД: Supabase Postgres.
+- Клиент: `supabase-js`, publishable key, доступ по RLS.
+- Таблицы: `profiles`, `items`, `user_settings`; `auth.users` — забота Supabase.
+- `content` и `value` — `jsonb`, а не TEXT с JSON: структура проверяется базой.
+- `created_at` — `timestamptz`, сортировка и `range()` выполняются в Postgres.
+- `id` — `uuid` с `gen_random_uuid()`.
+- Схема и политики лежат в `supabase/schema.sql` и `supabase/policies.sql`;
+  применяются в SQL Editor или через `npm run seed`.
 
 ```sql
-CREATE TABLE users (
-  id TEXT PRIMARY KEY,
-  username TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
-  recovery_phrase_hash TEXT NOT NULL,
-  recovery_hint TEXT NOT NULL,
-  display_name TEXT,
-  created_at TEXT NOT NULL
-);
+alter table public.items enable row level security;
 
-CREATE TABLE sessions (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at TEXT NOT NULL,
-  expires_at TEXT NOT NULL
-);
-
-CREATE TABLE user_settings (
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  key TEXT NOT NULL,
-  value TEXT NOT NULL,
-  PRIMARY KEY (user_id, key)
-);
-
-CREATE TABLE items (
-  id TEXT PRIMARY KEY,
-  type TEXT NOT NULL,
-  ruleset TEXT NOT NULL,
-  title TEXT NOT NULL,
-  subtitle TEXT,
-  content TEXT NOT NULL,
-  created_at TEXT NOT NULL,
-  user_id TEXT NOT NULL REFERENCES users(id)
-);
-
-CREATE INDEX idx_items_user_created ON items(user_id, created_at DESC);
-CREATE INDEX idx_items_user_type ON items(user_id, type, created_at DESC);
-CREATE INDEX idx_sessions_user ON sessions(user_id);
+create policy items_owner on public.items
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
 ```
 
-Список читается так: `SELECT ... FROM items WHERE user_id = ?`, затем в JS выполняется поиск по названию, сортировка и срез `offset/limit`. Для локальной коллекции этого достаточно; при росте данных это станет узким местом.
+Изоляция — свойство базы, а не кода: запрос без политики вернёт 0 строк, даже
+если клиент попытается запросить чужой `user_id`. Роль `anon` не получает ни
+одной политики.
 
-Снимок локальной БД на 22.11.2026 после первого входа:
+Запрос списка: `.select().eq('type').ilike('title').order('created_at').range()`
+— поиск, сортировка и срез выполняются на сервере базы, а не в памяти браузера.
 
-- 2 пользователя: `test_user` (первый, получил старые карточки) и `test2` (второй, пустая коллекция);
-- 4 старые карточки: NPC, событие, лут, бой — все с `user_id` первого пользователя;
-- 2 строки `user_settings.params` — по одной у каждого пользователя;
-- 1 активная сессия;
-- `dmforge.db` — 36 КБ, `dmforge.db-wal` — около 165 КБ;
-- `PRAGMA integrity_check = ok`, `foreign_key_check` пуст.
-
-WAL важен для резервного копирования: пока сервер работает, копировать только `dmforge.db` нельзя — почти все данные могут лежать в `-wal`. Используется `db.backup()`, резервные копии лежат в `backups/`.
+Резервные копии и `WAL` из архитектуры исчезли: данные и бэкапы — забота
+Supabase (Database → Backups).
 
 ## 7. API
 
-Все ответы — JSON. Ошибки — `{ "error": "..." }` с кодом 400, 401, 403, 404, 409, 429 или 500. Все маршруты карточек, настроек и экспорта требуют cookie-сессию `sid`; без неё — `401 { error: "Требуется вход" }`.
+Своего API нет. Вместо маршрутов Express клиент вызывает Supabase Data API:
 
-| Метод | Путь | Вход | Ответ | Доступ |
-|---|---|---|---|---|
-| GET | `/api/health` | — | `{ ok, service, time }` | публичный |
-| GET | `/api/meta` | — | справочники | публичный |
-| GET | `/api/auth/status` | — | `{ needsSetup, registrationOpen }` | публичный |
-| POST | `/api/auth/register` | `username`, `password`, `recoveryPhrase`, `recoveryHint`, `displayName?` | 201 `{ user }` + cookie | публичный, rate limit |
-| POST | `/api/auth/login` | `username`, `password` | `{ user }` + cookie | публичный, rate limit |
-| POST | `/api/auth/logout` | — | 204 | публичный, идемпотентный |
-| GET | `/api/auth/me` | — | `{ user }` / 401 | сессия |
-| POST | `/api/auth/recovery-hint` | `username` | `{ hint }` / 404 | публичный, rate limit |
-| POST | `/api/auth/recover` | `username`, `recoveryPhrase`, `newPassword` | 204 | публичный, rate limit |
-| GET | `/api/items` | `type`, `q`, `limit`, `offset`, `sort` | `{ items, total, limit, offset }` | сессия, только свои |
-| GET | `/api/items/:id` | — | `{ item }` / 404 | сессия, владелец |
-| POST | `/api/items` | `type`, `ruleset`, `title`, `subtitle`, `content` | 201 `{ item }` | сессия |
-| PUT | `/api/items/:id` | `{ title?, note? }` | `{ item }` / 404 | сессия, владелец |
-| POST | `/api/items/:id/copy` | — | 201 `{ item }` | сессия, владелец |
-| DELETE | `/api/items/:id` | — | 204 / 404 | сессия, владелец |
-| GET | `/api/export` | — | JSON-файл | сессия, только свои данные |
-| GET | `/api/settings` | — | `{ settings }` | сессия, только свои |
-| PUT | `/api/settings` | объект | `{ settings }` | сессия, только свои |
+| Операция | Вызов |
+|---|---|
+| список карточек | `from('items').select().eq('type').ilike('title').order('created_at').range(from, to)` |
+| одна карточка | `from('items').select().eq('id', id).single()` |
+| создание | `from('items').insert({ ...card, user_id: user.id })` |
+| изменение | `from('items').update({ title, note }).eq('id', id)` |
+| копия | `select` + `insert` на клиенте |
+| удаление | `from('items').delete().eq('id', id)` |
+| настройки | `user_settings` select/upsert по `(user_id, key)` |
+| экспорт | клиент собирает JSON из `items` и `user_settings` |
 
-`GET /api/export` отдаёт JSON с `Content-Disposition: attachment` и только данные текущего пользователя. `user_id` всегда берётся из сессии, не из тела; чужая карточка даёт 404.
-
-Параметры `GET /api/items`:
-
-- `type` — из whitelist;
-- `q` — до 200 символов, поиск по названию;
-- `limit` — 1–500, по умолчанию 100;
-- `offset` — ≥ 0;
-- `sort` — `created_desc`, `created_asc`, `title`.
+Ошибки. Нарушение RLS возвращает не `403`, а `0` строк: UI показывает
+«Карточка не найдена», если `single()` вернул ошибку. `401` означает истёкшую
+сессию — `AuthProvider` переводит на экран входа.
 
 ### 7.1. Текущая валидация
 
-`POST /api/items`:
+Валидация перед `insert` (клиент):
 
-- тело — объект;
-- `type` — из whitelist;
-- `ruleset` — из whitelist;
-- `title` — непустая строка до 200 символов;
+- `type` и `ruleset` — из whitelist;
+- `title` — непустая строка 1–200;
 - `subtitle` — строка, если передана;
 - `content` — объект;
 - `content.note` — строка до 2000 символов, если передана.
 
-Сервер **не проверяет** согласованность `content.type` с колонкой `type`, `content.title` с `title` и т. п. Это ответственность клиента.
+Те же ограничения продублированы в Postgres (`check`, `not null`), поэтому обойти
+клиент и записать мусор нельзя.
 
-`PUT /api/items/:id`:
+`update`:
 
 - принимает только `title` и/или `note`;
-- `title` — строка 1–200;
-- `note` — строка до 2000;
-- заметка сохраняется в `content.note`, а `content.title` синхронизируется с новым названием.
+- `content.note` синхронизируется с новым названием;
+- RLS не даёт изменить чужую строку: обновление вернёт 0 строк.
 
-`GET /api/items`:
+`select` списка:
 
-- `type` — из whitelist;
-- `q` — до 200 символов;
-- `limit` — 1–500;
-- `offset` — ≥ 0;
-- `sort` — из whitelist.
+- `type` — фильтр; `q` — `ilike` по названию; `limit`/`offset` — `range()`;
+- сортировка `created_at` выполняется в Postgres.
 
-`PUT /api/settings` принимает произвольный объект и сохраняет все ключи текущего пользователя в `user_settings`. Whitelist ключей и ограничение размера, кроме общего лимита тела 256 КБ, отсутствуют.
+`user_settings` upsert принимает объект и сохраняет ключи текущего пользователя; политика RLS не даёт записать чужой `user_id`.
 
-Auth-валидация:
+Валидация на клиенте (общий модуль с формой входа):
 
-- `username` — строка, trim, lower-case, 3–32, `a-z0-9_-`;
+- `username` — trim, lower-case, 3–32, `a-z0-9_-`;
 - `password` — 8–128, не trim;
-- `recoveryPhrase` — 8–128, учитывается регистр;
-- `recoveryHint` — 3–120 после trim, не должен содержать кодовую фразу без учёта регистра;
+- `recoveryHint` — 3–120 после trim, не должен содержать пароль;
 - `displayName` — необязательное, после trim 1–80 или `null`;
-- повтор пароля проверяется только на клиенте; сервер принимает один пароль;
-- неверные данные — 400, занятый логин — 409, неверные credentials/фраза — 401, rate limit — 429.
+- повтор пароля проверяется только на клиенте.
+
+Ограничения базы дублируют клиентские: `check` на `type`, `ruleset` и длину `title`, `not null` на `content`. Нарушение возвращает ошибку Postgres (`23514`/`23502`), которую UI показывает понятным текстом. Занятый логин — ошибка уникальности `profiles.username`.
 
 ### 7.2. Планируемые проверки согласованности
 
-**Статус:** в текущем коде эти проверки не реализованы; они не входят в v4.1 и остаются отдельной задачей. Требование зафиксировано, чтобы клиент и сервер не расходились в трактовке карточки.
+**Статус:** структурные проверки `content` остаются отдельной задачей; после переезда их место — клиентская валидация перед `insert` плюс `check`-ограничения Postgres.
 
-Проверки должны выполняться в `validateItem` для `POST /api/items`. Для `PUT /api/items/:id` проверяются только изменяемые поля — название и заметка, — чтобы старые карточки без новых полей не переставали редактироваться. `GET` данные не перепроверяет.
+Проверки выполняются в клиенте перед `insert`; для `update` проверяются только изменяемые поля — название и заметка, — чтобы старые карточки без новых полей не переставали редактироваться. Выборка данные не перепроверяет.
 
 **Идентичность полей:**
 
@@ -440,115 +361,36 @@ Auth-валидация:
 
 ## 8. Основной сценарий: генерация → сохранение → коллекция
 
-Схема действия:
-
 ```text
-Пользователь нажимает «Сохранить»
-        │
+Параметры → «Сгенерировать»
         ▼
-ResultCard.handleSave
-  lockRef + saving + disabled
-        │
+generate(type, params, createRng(seed))   — в браузере, без сети
         ▼
-App.handleSave
-        │
+«Сохранить» → api.createItem(card)
         ▼
-useSavedItems.save(result)
-  payload = { type, ruleset, title, subtitle, content: result }
-        │
+supabase.from('items').insert({ ...card, user_id })
         ▼
-api.createItem(payload)
-  POST /api/items
-        │
+RLS: with check (user_id = auth.uid())
         ▼
-server/index.js: requireAuth + validateItem()
-        │
+Postgres: id = gen_random_uuid(), created_at = now()
         ▼
-server/db.js: createItem(userId)
-  randomUUID() + new Date().toISOString()
-  JSON.stringify(content)
-        │
+useSavedItems: allTotal += 1, тихая перезагрузка select()
         ▼
-INSERT INTO items (..., user_id)
-        │
-        ▼
-201 { item }
-        │
-        ▼
-useSavedItems: allTotal += 1
-  тихая перезагрузка GET /api/items
-        │
-        ▼
-Коллекция: CollectionCard
-  модалка: ItemModal
+Коллекция: CollectionCard → ItemModal
 ```
 
 Пошагово:
 
-1. При открытии приложения `AuthProvider` запрашивает `GET /api/auth/status`; если пользователей нет — показывает первый запуск, иначе `GET /api/auth/me`. Без сессии показывается вход, с сессией — `ForgeApp`.
-2. После входа `App` загружает `GET /api/settings` и восстанавливает последние параметры.
+1. `AuthProvider` подписан на `supabase.auth.onAuthStateChange`; на старте вызывается `getSession()`. Нет сессии — экран входа.
+2. После входа `App` читает `user_settings` и восстанавливает последние параметры.
 3. Пользователь меняет параметры в `GeneratorPanel`.
-4. Нажимает «Сгенерировать»: `generateWith` создаёт seed, вызывает чистый генератор, проверяет дубли среди последних пяти результатов.
+4. «Сгенерировать»: `generateWith` создаёт seed, вызывает чистый генератор, проверяет дубли среди последних пяти результатов.
 5. Результат попадает в `result`, параметры — в `lastParams`.
-6. Нажатие «Сохранить» блокируется локом, чтобы двойной клик не создал две карточки.
-7. `useSavedItems.save` отправляет `POST /api/items` с cookie.
-8. Сервер проверяет сессию, берёт `user_id` из неё, валидирует тело, добавляет `id` и `created_at`, сериализует `content`, делает `INSERT`.
-9. Клиент получает `201 { item }`, увеличивает счётчик и тихо перезагружает список.
-10. Карточка отображается в коллекции; модалка читает её из списка.
-11. После F5 или перезапуска сервера сессия восстанавливается из `sessions` по cookie, карточки — из `items` по `user_id`, настройки — из `user_settings`.
-
-Пример реальной сохранённой карточки:
-
-```json
-{
-  "id": "d2d51a3b-d094-45f0-ab60-f6eaf6bf9c26",
-  "type": "npc",
-  "ruleset": "5.5",
-  "title": "Мирта Круглый",
-  "subtitle": "полуэльф, охотник",
-  "content": {
-    "type": "npc",
-    "typeLabel": "NPC",
-    "ruleset": "5.5",
-    "title": "Мирта Круглый",
-    "subtitle": "полуэльф, охотник",
-    "badges": ["полуэльф", "охотник", "5.5"],
-    "sections": [
-      {
-        "label": "Внешность",
-        "text": "Грузный, стеклянный глаз. Одежда — выцветшая туника."
-      },
-      {
-        "label": "Особенность",
-        "text": "Обращается к незнакомцам «почтенный»."
-      },
-      {
-        "label": "Краткая предыстория",
-        "text": "Родом из деревни у тракта. За плечами — уличные песни. Сейчас скрывает долг."
-      }
-    ],
-    "mechanics": {
-      "label": "Механика (5.5, 2024)",
-      "lines": [
-        "HP 49 (10d8), AC 13, инициатива +2.",
-        "Бонус мастерства +6; навыки: Выживание, Скрытность.",
-        "Оружие: короткий лук. В 2024 у НИП нет отдельных спасбросков — используйте проверки."
-      ]
-    }
-  },
-  "createdAt": "2026-11-15T12:07:49.189Z"
-}
-```
-
-Поля:
-
-- `id` — первичный ключ, используется в URL `/api/items/:id`;
-- `type` — определяет фильтр, бейдж и логику отображения;
-- `ruleset` — редакция;
-- `title` и `subtitle` — список и заголовок карточки;
-- `content` — полный снимок для универсального рендера;
-- `createdAt` — сортировка и подпись даты;
-- `content.note` — заметка пользователя, если есть.
+6. «Сохранить» блокируется локом, чтобы двойной клик не создал две карточки.
+7. `useSavedItems.save` вызывает `api.createItem` с `user_id` текущего пользователя.
+8. RLS проверяет `user_id = auth.uid()`; несовпадение — ошибка политики, строка не появляется.
+9. `id` и `created_at` выдаёт Postgres; клиент получает вставленную строку и увеличивает счётчик.
+10. Список перечитывается `select()`; поиск, сортировка и срез выполняются в Postgres, а не в памяти браузера.
 
 ## 9. Клиентское состояние
 
@@ -556,9 +398,9 @@ useSavedItems: allTotal += 1
 
 | Состояние | Тип | Назначение |
 |---|---|---|
-| `status` | `checking \| ready \| error` | проверка `/api/auth/status` и `/api/auth/me` |
+| `status` | `checking \| ready \| error` | `getSession()` и событие `onAuthStateChange` |
 | `user` | object/null | публичные поля пользователя |
-| `needsSetup` | boolean | таблица `users` пуста |
+| `session` | object/null | JWT и данные пользователя Supabase |
 | `notice` | string | мягкое сообщение об истёкшей сессии |
 | `error` | string | ошибка проверки сессии/сети |
 
@@ -638,7 +480,7 @@ generate(type, params, rng) → result
 - ответ не OK → текст из `{ error }` или `Ошибка <код>`; `error.status` сохраняется;
 - `204` → `null`;
 - 401 от защищённого маршрута → глобальный обработчик `AuthProvider`, сброс пользователя и мягкое сообщение на входе;
-- 401 от `/api/auth/me` при первой проверке — ожидаемое состояние «не вошёл», без баннера;
+- отсутствие сессии при первой проверке — ожидаемое состояние «не вошёл», без баннера;
 - ошибка сохранения показывается внутри карточки;
 - ошибка загрузки коллекции — верхний баннер и спокойный блок в коллекции;
 - успешные действия — тосты Mantine.
@@ -653,7 +495,7 @@ generate(type, params, rng) → result
 - чужая или отсутствующая карточка → 404;
 - занятый логин → 409;
 - rate limit → 429 + `Retry-After`;
-- неизвестный маршрут `/api/*` → 404;
+- ошибка политики RLS → строка не появляется, UI показывает «Карточка не найдена»;
 - непойманная ошибка → 500 с общим текстом;
 - ошибки пишутся в `console.error`, тела auth-запросов и токены не логируются.
 
@@ -661,65 +503,58 @@ generate(type, params, rng) → result
 
 ## 12. Безопасность и ограничения текущей реализации
 
-| Ограничение | Следствие |
+| Свойство | Как есть |
 |---|---|
-| Сервер слушает `127.0.0.1` | снаружи доступен только через отдельный прокси; сейчас не опубликован |
-| Нет CORS | клиент и API должны быть same-origin; в dev это обеспечивает Vite proxy |
-| CSRF | cookie `SameSite=Lax` + проверка `Origin` для POST/PUT/DELETE; отдельного CSRF-токена нет |
-| Rate limit в памяти | сбрасывается при перезапуске, рассчитан на один инстанс |
-| Нет security headers | нужен `helmet` или аналог при публикации |
-| `content` — произвольный объект | сервер проверяет только `note`; структурная валидация запланирована в §7.2 и не входит в auth-задачу |
-| Нет `updated_at` | переименование не меняет дату сортировки |
-| Миграции есть, но без `schema_migrations` | версия хранится в `PRAGMA user_version`; откат — вручную из бэкапа |
-| Нет автотестов | приёмка ручная + разовые API-прогоны на копии БД |
-| Список грузится целиком | поиск и сортировка в памяти; при росте данных нужен SQL или FTS5 |
-| Нет пагинации в UI | показываются первые 100, дальше — только фильтр |
-| Одна writer-сессия SQLite | несколько инстансов одновременно не поддерживаются |
-| Нет git-репозитория | нет истории изменений и безопасного отката; есть архивы `backups/` |
-| Сервер импортирует `src/data/meta.js` и `src/lib/authValidation.js` | сервер зависит от клиентского дерева; при отдельном деплое нужны shared-модули |
-| `dist` нужно пересобирать | сервер отдаёт существующий `dist`, старый билд может не соответствовать коду |
-| Открытая регистрация | нет проверки личности; владельца нужно создать до публикации |
-| Нет смены логина/удаления аккаунта | восстановление при утере фразы — только ручной сброс владельцем |
-| `Secure` cookie в продакшене | локальный http требует `COOKIE_SECURE=false` или `NODE_ENV` не `production` |
-
-React экранирует текст карточек; `dangerouslySetInnerHTML` не используется. XSS через содержимое карточки маловероятен, но auth не отменяет гигиену: API по-прежнему не стоит публиковать без HTTPS и security headers.
+| Публичный ключ | `VITE_SUPABASE_ANON_KEY` попадает в бандл — это норма, доступ ограничен RLS |
+| Серверный ключ | `SUPABASE_SERVICE_ROLE_KEY` только для seed/миграции, не в клиент и не в Git |
+| Изоляция | RLS: `user_id = auth.uid()`; у `anon` политик нет |
+| Регистрация | открытая; подтверждение email выключено, поэтому SMTP не требуется |
+| Rate limit | встроенный у Supabase Auth; своего счётчика нет |
+| CSRF | неактуально: cookie-сессий нет, запросы идут с JWT |
+| CSP | не задана: Mantine использует inline-стили, поспешная политика ломает экран |
+| XSS | React экранирует текст карточек; `dangerouslySetInnerHTML` не используется |
+| Восстановление пароля | только письмом Supabase или вручную в панели; кодовой фразы нет |
+| Новая таблица без политик | при отключённом RLS окажется открытой всем — политики пишутся вместе с таблицей |
+| Первый показ | GitHub Pages и Supabase Free могут «просыпаться» |
 
 ## 13. Будущие изменения и завершённые этапы
 
 §13.1 описывает реализованную v4.1; §13.2–13.4 — направления, которые не реализованы.
 
-### 13.1. Пользователи и вход (v4.1, реализовано)
+### 13.1. Пользователи и вход (v4.1 → v4.3)
 
-**Статус:** реализовано и проверено; полные требования и результаты — [PRD.md](PRD.md) §16. Актуальная схема — §4, API — §7, безопасность — §12.
+В v4.1 вход был собственный: `users` и `sessions` в SQLite, scrypt-хеши,
+cookie `sid`, восстановление по кодовой фразе. **В v4.3 этот слой удалён**:
+аутентификацию ведёт Supabase Auth, изоляцию — RLS.
 
-- Регистрация открытая: разные логины — разные пользователи, ограничений на число аккаунтов нет.
-- Логин уникальный: 3–32 символа, латинские буквы в нижнем регистре, цифры, `_`, `-`; без пробелов и кириллицы.
-- Email, телефон, OAuth и SMTP не используются; регистрация не требует внешних сервисов.
-- `users`: `id`, `username` (нижний регистр, UNIQUE), `password_hash`, `recovery_phrase_hash`, `recovery_hint`, `display_name`, `created_at`.
-- `sessions`: `id` (хэш токена), `user_id`, `created_at`, `expires_at`.
-- `items.user_id`; `user_settings` вместо глобального `settings`.
-- Пароль и кодовая фраза хранятся только как scrypt-хеши (`N=16384`, `r=8`, `p=1`); сессия — cookie `sid`, `HttpOnly`, `SameSite=Lax`, `Secure` в продакшене, срок 30 дней, ротация при входе.
-- Восстановление пароля: логин → показ подсказки → кодовая фраза → новый пароль. После сброса все сессии пользователя инвалидируются.
-- Если потеряны и пароль, и кодовая фраза, самостоятельного восстановления нет; остаётся ручной сброс владельцем сервера.
-- Первый зарегистрированный пользователь получает существующие 4 карточки и `settings.params`; это проверено на реальной БД, при пустой таблице `users` показывается экран первого запуска.
-- API: `GET /api/auth/status` (публичный, `needsSetup`), `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/recovery-hint`, `POST /api/auth/recover`.
-- Все `/api/items*`, `/api/settings` и `/api/export` требуют сессию; `/api/health` и `/api/meta` остаются публичными.
-- `user_id` берётся из сессии; чужая карточка возвращает 404; без сессии — 401.
-- UI: первый запуск, вход/регистрация, восстановление, меню пользователя; при 401 очищаются коллекция и результат. Генератор и коллекция доступны после входа.
-- Миграция: `db.backup()`, v1 с auth-таблицами и nullable `items.user_id`, затем v2 при первом пользователе — назначение старых строк, перенос `settings` в `user_settings`, `user_id NOT NULL`, удаление `settings`, проверка 4 карточек и `integrity_check`.
+Что осталось тем же:
 
-Ограничения: открытая регистрация без проверки личности; подсказка видна после ввода логина; knowledge-based recovery слабее email-сброса; rate limit хранится в памяти и сбрасывается при перезапуске; при публикации нужны HTTPS и решение по спаму, а владельца нужно создать до открытия регистрации. Детали данных, API и проверок — в PRD §16; дизайн экрана — в DESIGN.md, раздел «Auth screen».
+- регистрация открытая, логин уникален, регистр не различается;
+- логин 3–32, `a-z0-9_-`; пароль 8–128;
+- после входа доступны только свои карточки и настройки;
+- подсказка показывается после ввода логина.
+
+Что изменилось:
+
+- пароли и сессии хранит Supabase Auth; приложение их не видит;
+- логин отображается в Supabase как `<username>@dmforge.local`;
+- таблицы `users` и `sessions` заменены на `auth.users` и `profiles`;
+- **кодовой фразы нет**: восстановление — письмом или вручную в панели;
+- 401 приходит от `supabase-js`, а не от `/api/auth/me`;
+- «404 на чужую карточку» стало «0 строк по RLS».
+
+Подробности требований — PRD §16, схема — §4 и §6, изоляция — §12.
 
 ### 13.2. Публикация
 
-- `HOST=0.0.0.0`;
-- HTTPS/reverse proxy;
-- `SESSION_SECRET`, `APP_ORIGIN`, `DATABASE_PATH`;
-- CORS, если клиент и API будут на разных доменах;
-- `helmet`, rate limit, логирование;
-- резервное копирование SQLite;
-- graceful shutdown;
-- при нескольких инстансах или serverless — PostgreSQL вместо SQLite.
+- GitHub Pages: Settings → Pages → Source: **GitHub Actions**.
+- `vite.config.js`: `base: '/<repo>/'`, иначе ассеты 404.
+- `dist/404.html` — копия `index.html`, иначе прямые ссылки дают 404.
+- Workflow `pages.yml`: `npm ci` → `npm test` → `npm run build` →
+  `upload-pages-artifact` → `deploy-pages`.
+- `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` — в переменных сборки;
+  `service_role` в сборку не попадает.
+- В Supabase: Site URL и Redirect URLs под адрес Pages.
 
 ### 13.3. Технический долг
 
@@ -750,54 +585,48 @@ React экранирует текст карточек; `dangerouslySetInnerHTML
 | `index.html` | HTML-оболочка SPA |
 | `src/main.jsx` | React root, MantineProvider, AuthProvider, шрифты |
 | `src/App.jsx` | gate `AuthScreen`/`ForgeApp`, состояние верхнего уровня |
-| `src/api.js` | REST-клиент, auth-методы, обработчик 401 |
-| `src/auth/AuthProvider.jsx` | сессия, `needsSetup`, вход/регистрация/выход, 401 |
-| `src/components/AuthScreen.jsx` | первый запуск, вход, регистрация, восстановление |
+| `src/api.js` | интерфейс клиента данных (реализация — Supabase) |
+| `src/lib/supabase.js` | клиент `supabase-js` из `VITE_*` |
+| `src/auth/AuthProvider.jsx` | сессия Supabase, вход/регистрация/выход |
+| `src/components/AuthScreen.jsx` | вход и регистрация без кодовой фразы |
 | `src/components/UserMenu.jsx` | меню пользователя в шапке |
-| `src/lib/authValidation.js` | общие правила логина/пароля/фразы/подсказки |
+| `src/lib/authValidation.js` | правила логина, пароля и подсказки |
 | `src/hooks/useSavedItems.js` | загрузка и мутации коллекции |
-| `src/generators/index.js` | диспетчер генераторов, `toText` |
-| `src/generators/npc.js` | NPC |
-| `src/generators/loot.js` | лут |
-| `src/generators/event.js` | событие |
-| `src/generators/encounter.js` | бой |
+| `src/generators/*` | NPC, лут, событие, бой, `toText` |
 | `src/data/*` | статические справочники |
-| `src/lib/rng.js` | seeded PRNG |
-| `src/lib/text.js` | склонения, согласование, форматирование |
-| `src/lib/notify.jsx` | тосты |
-| `src/components/*` | Mantine-компоненты и CSS-модули |
-| `src/theme.js` | тема Mantine |
-| `src/styles.css` | глобальный фон, сброс, раскладка |
-| `server/index.js` | Express, auth- и item-маршруты, валидация, статика |
-| `server/auth.js` | scrypt, cookie, rate limit, `requireAuth`, `Origin` |
-| `server/migrations.js` | `db.backup()`, миграции v1/v2, перенос старых данных |
-| `server/db.js` | SQLite, запросы по `user_id`, сессии |
-| `data/dmforge.db` | база |
-| `backups/` | резервные копии БД и исходников |
-| `PRD.md` | требования |
-| `DESIGN.md` | дизайн-система |
-| `README.md` | запуск и описание |
-| `archive/` | история и скриншоты |
+| `src/lib/rng.js`, `text.js`, `notify.jsx` | PRNG, типографика, тосты |
+| `src/lib/cardExport.js` | `.md`/`.txt` и имя файла |
+| `src/components/*`, `src/theme.js`, `src/styles.css` | интерфейс, тема, раскладка |
+| `supabase/schema.sql` | таблицы и индексы |
+| `supabase/policies.sql` | RLS-политики |
+| `supabase/seed.sql` | демо-данные |
+| `.github/workflows/pages.yml` | сборка, тесты, публикация |
+| `tests/unit/*` | генераторы, экспорт, валидация |
+| `tests/rls/*` | изоляция пользователей и запрет для `anon` |
+| `PRD.md`, `DESIGN.md`, `README.md`, `archive/` | требования, стиль, описание, история |
 
 ## 15. Решения и инварианты
 
 Решения:
 
 - генерация на клиенте — быстрее и не требует серверного рендера;
-- SQLite — локально, без внешней БД;
-- `content` как JSON — новые поля карточки не требуют миграции схемы;
+- Supabase вместо собственного сервера: бесплатный хостинг статики и управляемая БД;
+- изоляция — RLS, а не код приложения;
+- `content` как jsonb — новые поля карточки не требуют миграции схемы;
 - нет роутера — два экрана переключаются состоянием;
 - Mantine — единая библиотека компонентов;
 - тёмная тема — единственная в v4;
-- авторизация входит в v4.1: уникальный логин, scrypt, cookie-сессия, восстановление по кодовой фразе; без email и телефона — §13.1 и PRD §16.
+- авторизация — Supabase Auth: логин и пароль, без email-подтверждений и OAuth; кодовой фразы нет.
+
 
 Инварианты, которые нельзя ломать при доработках:
 
 - контракт результата `generate`: `type`, `typeLabel`, `ruleset`, `title`, `subtitle`, `badges`, `sections`, `table?`, `mechanics?`;
-- формы ответов API;
+- формы строк Supabase (`items`, `profiles`, `user_settings`);
 - `id`, `created_at`, `content` существующих карточек;
-- `user_id` всегда из сессии, никогда из тела запроса;
-- сессионный токен хранится только как SHA-256 хэш; cookie `HttpOnly`, `SameSite=Lax`;
+- `user_id` всегда равен `auth.uid()`, никогда не берётся из тела запроса;
+- RLS включён на каждой таблице; у `anon` нет политик;
+- `service_role` не попадает в клиент, бандл, Git и логи;
 - универсальный рендер `ResultContent`;
 - визуальные токены и CSS-модули;
-- сохранение данных после F5 и перезапуска сервера.
+- сохранение данных после F5 и повторного входа.
