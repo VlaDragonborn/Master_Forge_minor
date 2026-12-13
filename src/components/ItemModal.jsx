@@ -10,6 +10,7 @@ import { TYPE_LABELS } from '../data/meta.js';
 import ResultContent from './ResultContent.jsx';
 import ItemEditor from './ItemEditor.jsx';
 import ConfirmDiscardModal from './ConfirmDiscardModal.jsx';
+import DownloadMenu from './DownloadMenu.jsx';
 import classes from './ItemModal.module.css';
 
 function normalizeItem(item) {
@@ -167,6 +168,11 @@ export default function ItemModal({
               >
                 Скопировать текст
               </Button>
+              <DownloadMenu
+                result={display}
+                size="sm"
+                className={classes.paperButton}
+              />
               <Button
                 variant="default"
                 size="sm"

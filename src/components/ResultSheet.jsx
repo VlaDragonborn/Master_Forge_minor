@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react';
 import ResultContent from './ResultContent.jsx';
 import StaleNotice from './StaleNotice.jsx';
+import DownloadMenu from './DownloadMenu.jsx';
 import classes from './ResultSheet.module.css';
 
 export default function ResultSheet({
@@ -54,6 +55,11 @@ export default function ResultSheet({
           >
             Скопировать
           </Button>
+          <DownloadMenu
+            result={result}
+            className={classes.paperButton}
+            height={40}
+          />
           <Button
             className={classes.save}
             leftSection={
