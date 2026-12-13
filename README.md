@@ -45,14 +45,17 @@ npm run dev                                  # локально, base '/'
 npm run build:local && npm run preview        # локальная сборка, :4173
 VITE_BASE=/<repo>/ npm run build             # прод-сборка для Pages
 npm test                                      # unit-тесты
+npm run test:e2e                              # Playwright smoke по публичному URL
 ```
 
 Код один и тот же: локально и на Pages отличаются только `VITE_BASE` и адрес
 Supabase. Подробно — [docs/environments.md](docs/environments.md).
 
 Публикация — GitHub Actions: `.github/workflows/pages.yml` собирает `dist/`,
-прогоняет тесты и выкладывает артефакт через `actions/deploy-pages`.
-В Settings → Pages источник должен быть **GitHub Actions**.
+прогоняет тесты, выкладывает артефакт через `actions/deploy-pages`, а затем
+запускает Playwright smoke по опубликованному адресу. В Settings → Pages
+источник должен быть **GitHub Actions**, а ветка `supabase-pages` — разрешена
+в environment `github-pages`.
 
 Для SPA нужны две вещи, иначе прямые ссылки дают 404:
 
@@ -62,15 +65,18 @@ Supabase. Подробно — [docs/environments.md](docs/environments.md).
 ## Тесты
 
 ```bash
-npm test           # один прогон
+npm test           # один прогон unit/RLS
 npm run test:watch
+npm run test:e2e   # Playwright smoke по публичному URL
 ```
 
 Юнит-тесты генераторов, экспорта карточки и валидации работают без сети.
-Изоляция пользователей после миграции проверяется не API-тестами, а
-RLS-тестами Supabase (`tests/rls/`) — им нужен тестовый проект или
-локальный `supabase start`. Реестр проверок и их статусы — в
-[docs/testing.md](docs/testing.md).
+Изоляция пользователей проверяется RLS-тестами Supabase (`tests/rls/`): им
+нужен тестовый проект или локальный `supabase start`. Smoke (`tests/e2e/`)
+ходит по публичному адресу и требует `SMOKE_TEST_USERNAME` и
+`SMOKE_TEST_PASSWORD`; в CI они берутся из Actions Secrets. Реестр проверок —
+в [docs/testing.md](docs/testing.md), аудит — в
+[docs/security-audit.md](docs/security-audit.md).
 
 ## Данные и Supabase
 
@@ -130,6 +136,10 @@ SQL схемы, политик и демо-данных лежит в `supabase/
 - **Нет серверного экспорта** `GET /api/export`: JSON собирается на клиенте.
 - **RLS обязательна**: любая новая таблица без политик окажется либо закрытой,
   либо, при отключённом RLS, открытой всем.
+- **Нет CSP и части security-заголовков**: GitHub Pages не даёт задать их для
+  статики; HSTS приходит от GitHub.
+- **Подсказка при забытом пароле** отдаётся по логину через RPC; это раскрывает
+  существование логина, но не пароль. Самостоятельного сброса нет.
 - Первый показ после простоя может быть медленным: GitHub Pages и Supabase
   Free «просыпаются».
 
@@ -148,12 +158,15 @@ src/theme.js          тема Mantine и cssVariablesResolver
 supabase/             schema.sql, policies.sql, seed.sql
 tests/unit/           генераторы, экспорт, валидация
 tests/rls/            изоляция пользователей и запрет для anon
+tests/e2e/            Playwright smoke по публичному URL
+playwright.config.js  конфигурация smoke
 ```
 
 ## Проверки
 
 - `npm run build` — без ошибок.
 - `npm test` — юнит-тесты и RLS-тесты (если настроен тестовый проект).
+- `npm run test:e2e` — smoke по публичному URL; в CI отдельная задача `smoke`.
 - Публичная ссылка открывается в приватном окне без предупреждений.
 - Вход A → 4 карточки, вход B → 0 карточек, гость не видит ничего.
 - Сохранение карточки переживает обновление страницы и перезаход.

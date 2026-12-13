@@ -18,13 +18,15 @@
 ## 2. Как запустить
 
 ```bash
-npm test                               # весь набор (vitest run)
+npm test                               # unit + RLS (RLS без .env.test пропускаются)
 npm run test:watch                     # режим наблюдения
+npm run test:e2e                       # Playwright smoke по публичному URL
 npx vitest run tests/unit/generators.test.js   # один файл
 npx vitest run -t 'дварф'              # по имени теста
 ```
 
-Требуется Node 22+ и `npm ci`.
+Требуется Node 22+ и `npm ci`. Для smoke нужны `SMOKE_BASE_URL`,
+`SMOKE_TEST_USERNAME`, `SMOKE_TEST_PASSWORD`; в CI это Actions Secrets.
 
 Юнит-тесты работают без сети: генераторы, `cardExport`, `authValidation`.
 RLS-тесты (изоляция: проверки 3, 4, 5, 7, 8) требуют Supabase — локальный
@@ -41,7 +43,7 @@ RLS-тесты (изоляция: проверки 3, 4, 5, 7, 8) требуют
 |---|---|---|
 | unit | vitest | генераторы, валидация логина, экспорт карточки |
 | integration (RLS) | vitest + `@supabase/supabase-js` | политики: свой/чужой/`anon`, ограничения Postgres |
-| E2E smoke | Playwright | ключевой сценарий по **публичному адресу GitHub Pages** |
+| E2E smoke | Playwright (`tests/e2e/`) | ключевой сценарий по **публичному адресу GitHub Pages** |
 | ручной | человек | сценарий в приватном окне по чек-листу этапа 8 |
 
 ## 4. Реестр проверок
@@ -64,7 +66,7 @@ RLS-тесты (изоляция: проверки 3, 4, 5, 7, 8) требуют
 | 11 | `authValidation` | рассинхрон правил логина | границы, пробелы, регистр | нормализация и границы совпадают с формой | unit | `tests/unit/authValidation.test.js` | ✅ |
 | 12 | Перенос данных SQLite → Postgres | потеря карточек при миграции | скрипт переноса на копии | все карточки на месте, `created_at` сохранён | integration | `scripts/migrate-to-supabase.mjs` | ⛔ по необходимости |
 | — | Формат `.md`/`.txt` и имя файла | регресс формата экспорта | карточка «Находка в ящике» | побайтовое совпадение с эталоном | unit | `tests/unit/cardExport.test.js` | ✅ |
-| — | Smoke по публичному адресу | «локально работает, на Pages нет» | открыть GitHub Pages, пройти сценарий | видимый результат, вход работает | E2E | `tests/e2e/` | ✅ вручную (headless Chrome) |
+| — | Smoke по публичному адресу | «локально работает, на Pages нет» | Playwright: вход, генерация, сохранение, F5, коллекция | карточка на месте после F5 | E2E | `tests/e2e/smoke.spec.js` | ✅ локально; CI после секретов |
 | — | Ручной прогон | то, что не ловит автоматика | приватное окно, сценарий целиком | чек-лист этапа 8 пройден | ручной | `docs/idz2-plan/08-manual-check.md` | ⛔ этап 8 |
 
 ## 5. Формат результата
@@ -120,9 +122,10 @@ Tests  2 failed | 7 passed (9)
   карточку (0 строк, заголовок не изменился).
 - **Бывшие API-тесты удалены** вместе с Express: 736 строк проверяли сервер,
   которого больше нет. Взамен добавлен `tests/rls/isolation.test.js`.
-- **Smoke-тест** — выполнен вручную в headless Chrome по публичному адресу:
-  A входит и видит 4 карточки, после F5 — те же 4, B видит 0, ошибок
-  ресурсов нет. Отдельный Playwright-тест в репозиторий не добавлен.
+- **Smoke-тест** — `tests/e2e/smoke.spec.js` проходит локально по публичному
+  адресу: вход A, генерация, сохранение, F5, карточка в коллекции, удаление.
+  В CI добавлена отдельная задача `smoke` после `deploy`; для неё нужны
+  `SMOKE_TEST_USERNAME` и `SMOKE_TEST_PASSWORD` в Actions Secrets.
 - **Ручной прогон по публичной ссылке** — этап 8.
 - **Компонентные тесты React** — не входят: поведение интерфейса проверяется
   вручную и Playwright на этапе 9.
@@ -138,7 +141,7 @@ Tests  2 failed | 7 passed (9)
 - `SUPABASE_SERVICE_ROLE_KEY` используется только скриптами seed и миграции, в тестах — фиктивное значение.
 - Демо-аккаунты (`demo-master`, `demo-guest`) — вымышленные, пароли опубликованы в README намеренно.
 - Для smoke по публичному адресу логин и пароль берутся из
-  `SMOKE_TEST_EMAIL` / `SMOKE_TEST_PASSWORD` (Actions Secrets), в код и в
+  `SMOKE_TEST_USERNAME` / `SMOKE_TEST_PASSWORD` (Actions Secrets), в код и в
   журнал не попадают.
 
 ## 9. Если тест упал
