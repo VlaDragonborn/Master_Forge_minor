@@ -91,11 +91,19 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Check smoke credentials
+        env:
+          SMOKE_TEST_USERNAME: ${{ secrets.SMOKE_TEST_USERNAME || vars.SMOKE_TEST_USERNAME }}
+          SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD || vars.SMOKE_TEST_PASSWORD }}
+        run: |
+          test -n "$SMOKE_TEST_USERNAME" || { echo "::error::SMOKE_TEST_USERNAME не задан в Secrets или Variables"; exit 1; }
+          test -n "$SMOKE_TEST_PASSWORD" || { echo "::error::SMOKE_TEST_PASSWORD не задан в Secrets или Variables"; exit 1; }
+
       - name: Smoke
         env:
           SMOKE_BASE_URL: https://vladragonborn.github.io/Master_Forge_minor/
-          SMOKE_TEST_USERNAME: ${{ secrets.SMOKE_TEST_USERNAME }}
-          SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
+          SMOKE_TEST_USERNAME: ${{ secrets.SMOKE_TEST_USERNAME || vars.SMOKE_TEST_USERNAME }}
+          SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD || vars.SMOKE_TEST_PASSWORD }}
         run: npm run test:e2e
 
       - name: Upload Playwright report
