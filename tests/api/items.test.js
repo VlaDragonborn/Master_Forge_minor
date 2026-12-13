@@ -132,3 +132,71 @@ describe('5. невалидный ввод — 400', () => {
     expect(res.body.error).toBe('Некорректный JSON в теле запроса');
   });
 });
+
+describe('3. действия со своей карточкой: копия и удаление', () => {
+  // Один тест, чтобы не зависеть от порядка остальных проверок в файле.
+  it('copy создаёт копию с новым id, delete убирает карточку из коллекции', async () => {
+    const created = await alice
+      .post('/api/items')
+      .send({ ...CARD, title: 'Карточка для копии' });
+    expect(created.status).toBe(201);
+    const sourceId = created.body.item.id;
+
+    const copy = await alice.post(`/api/items/${sourceId}/copy`);
+    expect(copy.status).toBe(201);
+    expect(copy.body.item.id).not.toBe(sourceId);
+    expect(copy.body.item.title).toBe('Карточка для копии (копия)');
+    expect(copy.body.item.content).toEqual({
+      ...CARD.content,
+      title: 'Карточка для копии (копия)',
+    });
+
+    const list = await alice.get('/api/items');
+    expect(list.body.items.some((item) => item.id === copy.body.item.id)).toBe(true);
+
+    const before = list.body.total;
+    const removed = await alice.delete(`/api/items/${sourceId}`);
+    expect(removed.status).toBe(204);
+    expect((await alice.get(`/api/items/${sourceId}`)).status).toBe(404);
+
+    const after = await alice.get('/api/items');
+    expect(after.body.total).toBe(before - 1);
+    expect(after.body.items.some((item) => item.id === sourceId)).toBe(false);
+    // Копия при удалении исходной остаётся.
+    expect(after.body.items.some((item) => item.id === copy.body.item.id)).toBe(true);
+  });
+});
+
+describe('5. границы полей', () => {
+  it('title длиннее 200 символов — 400', async () => {
+    const res = await alice
+      .post('/api/items')
+      .send({ ...CARD, title: 'я'.repeat(201) });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Заголовок слишком длинный');
+  });
+
+  it('title ровно 200 символов проходит', async () => {
+    const res = await alice
+      .post('/api/items')
+      .send({ ...CARD, title: 'я'.repeat(200) });
+    expect(res.status).toBe(201);
+  });
+
+  it('PUT: title 201 и note 2001 — 400', async () => {
+    const created = await alice.post('/api/items').send(CARD);
+    const id = created.body.item.id;
+
+    const longTitle = await alice.put(`/api/items/${id}`).send({ title: 'я'.repeat(201) });
+    expect(longTitle.status).toBe(400);
+    expect(longTitle.body.error).toBe('Название должно быть от 1 до 200 символов');
+
+    const longNote = await alice.put(`/api/items/${id}`).send({ note: 'x'.repeat(2001) });
+    expect(longNote.status).toBe(400);
+    expect(longNote.body.error).toMatch(/2000/);
+
+    // Карточка после отвергнутых правок не изменилась.
+    const still = await alice.get(`/api/items/${id}`);
+    expect(still.body.item.title).toBe(CARD.title);
+  });
+});

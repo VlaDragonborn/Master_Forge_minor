@@ -82,7 +82,7 @@ describe('11. подсказка и отображаемое имя', () => {
   it('отображаемое имя: пустое превращается в null, длинное отвергается', () => {
     expect(validateDisplayName(null).value).toBeNull();
     expect(validateDisplayName('   ').value).toBeNull();
-    expect(validateDisplayName('  Супер мастер ').value).toBe('Супер мастер');
+    expect(validateDisplayName('  Мастер Иван ').value).toBe('Мастер Иван');
     expect(validateDisplayName('a'.repeat(80)).error).toBeNull();
     expect(validateDisplayName('a'.repeat(81)).error).toBeTruthy();
   });

@@ -55,10 +55,13 @@ describe('9. генератор NPC', () => {
     expect(titles.size).toBeGreaterThanOrEqual(8);
   });
 
-  it('раса из параметров не влияет на остальной контракт', () => {
-    const card = generateNpc({ raceMode: 'any', level: 3 }, createRng(11));
+  it('параметры уровня и редакции доезжают до результата', () => {
+    const card = generateNpc(
+      { raceMode: 'any', level: 3, ruleset: '5.5' },
+      createRng(11),
+    );
     expect(card.subtitle).toContain('уровень 3');
-    expect(['5e', '5.5']).toContain(card.ruleset);
+    expect(card.ruleset).toBe('5.5');
   });
 });
 
