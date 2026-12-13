@@ -74,7 +74,7 @@ RLS на всех трёх таблицах проверена двумя акк
 
 - `npm test` — 40 passed, 6 RLS skipped.
 - `npm run build` и `npm run build:local` — успешно.
-- Playwright smoke по публичному URL — 3 локальных прогона и job `smoke` в CI: [запуск](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49099637602).
+- Playwright smoke по публичному URL — 3 локальных прогона и job `smoke` в CI: [запуск](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49100482403).
 - Публичная ссылка — HTTP 200, A=4, F5=4, B=0, битых ресурсов нет.
 - Service key в бандле — отсутствует.
 

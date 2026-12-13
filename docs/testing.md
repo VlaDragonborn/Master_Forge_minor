@@ -125,7 +125,7 @@ Tests  2 failed | 7 passed (9)
   которого больше нет. Взамен добавлен `tests/rls/isolation.test.js`.
 - **Smoke-тест** — `tests/e2e/smoke.spec.js` проходит локально по публичному
   адресу: вход A, генерация, сохранение, F5, карточка в коллекции, удаление.
-  В CI отдельная задача `smoke` после `deploy` прошла: [запуск](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49099637602).
+  В CI отдельная задача `smoke` после `deploy` прошла: [запуск](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49100482403).
 - **Ручной прогон по публичной ссылке** — этап 8.
 - **Компонентные тесты React** — не входят: поведение интерфейса проверяется
   вручную и Playwright smoke в CI.

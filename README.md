@@ -11,7 +11,7 @@
 
 Публичная версия: https://vladragonborn.github.io/Master_Forge_minor/
 
-Последний зелёный запуск: https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49099637602 (`build → deploy → smoke`).
+Зелёный запуск smoke: https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49100482403 (`build → deploy → smoke`).
 
 | Аккаунт | Логин | Пароль | Что видно |
 |---|---|---|---|
