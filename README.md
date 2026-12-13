@@ -11,6 +11,8 @@
 
 Публичная версия: https://vladragonborn.github.io/Master_Forge_minor/
 
+Последний зелёный запуск: https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49099637602 (`build → deploy → smoke`).
+
 | Аккаунт | Логин | Пароль | Что видно |
 |---|---|---|---|
 | A | `demo-master` | `demo-9feMnDrzDC0q` | 4 карточки: NPC, событие, лут, бой |

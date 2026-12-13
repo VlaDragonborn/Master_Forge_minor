@@ -74,14 +74,14 @@ RLS на всех трёх таблицах проверена двумя акк
 
 - `npm test` — 40 passed, 6 RLS skipped.
 - `npm run build` и `npm run build:local` — успешно.
-- Playwright smoke по публичному URL — 1 passed.
+- Playwright smoke по публичному URL — 3 локальных прогона и job `smoke` в CI: [запуск](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49099637602).
 - Публичная ссылка — HTTP 200, A=4, F5=4, B=0, битых ресурсов нет.
 - Service key в бандле — отсутствует.
 
 ## 6. Что проверить перед широким доступом
 
-1. Добавить `SMOKE_TEST_USERNAME`/`SMOKE_TEST_PASSWORD` в GitHub Actions Secrets
-   и получить зелёный job `smoke`.
+1. ✅ `SMOKE_TEST_USERNAME`/`SMOKE_TEST_PASSWORD` добавлены в GitHub Actions Secrets,
+   job `smoke` зелёный.
 2. Проверить настройки Site URL/Redirect URLs после смены default-ветки.
 3. Не публиковать реальные пароли, `.env.local` и service key.
 4. При добавлении SMTP пересмотреть сценарий восстановления пароля.
