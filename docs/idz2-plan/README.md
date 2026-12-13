@@ -1,6 +1,8 @@
 # План ИДЗ2 — «Кузница Мастера»
 
 > **Исторический документ (до 13.12.2026).** Описывает версию Express + SQLite + Render и не является инструкцией по текущему коду. Актуальная архитектура — [README.md](../../README.md), [PRD.md](../../PRD.md) §16 и [13-supabase-pages-migration.md](13-supabase-pages-migration.md).
+>
+> Ссылки на `.course-refs/...` указывают на локальные материалы курса; в публичном репозитории они не открываются.
 
 **Статус:** исторический план; этапы 1–11 закрыты, 6 заменён этапом 13, финал (12) — после слияния.  
 **Дата:** 12.12.2026.  
@@ -32,7 +34,7 @@
 | Git | репозитория нет (состояние на 12.12.2026) | [ARCHITECTURE.md](../../ARCHITECTURE.md) §12 |
 | Тесты | нет файлов, зависимостей и скрипта `test` (состояние на 12.12.2026) | [package.json](../../package.json); [PRD.md](../../PRD.md) §11 |
 | CI/CD | нет `.github/`, workflow и деплоя (состояние на 12.12.2026) | [ARCHITECTURE.md](../../ARCHITECTURE.md) §13.2 |
-| Публикация | сервер слушает `127.0.0.1`, `registrationOpen: true` захардкожен, нет `trust proxy`, seed и security headers | [server/index.js](../../server/index.js); [ARCHITECTURE.md](../../ARCHITECTURE.md) §3, §12 |
+| Публикация | сервер слушает `127.0.0.1`, `registrationOpen: true` захардкожен, нет `trust proxy`, seed и security headers | `server/index.js` (удалён в v4.3); [ARCHITECTURE.md](../../ARCHITECTURE.md) §3, §12 |
 | Окружение | нет `.env.example`; сервер не читает `.env` | [package.json](../../package.json); [.gitignore](../../.gitignore) |
 | README | устарел: пути к `REFLECTION.md`/`SUBMISSION.md`, нет тестов, деплоя и демо-доступа | [README.md](../../README.md) §«Структура», §«Проверки» |
 

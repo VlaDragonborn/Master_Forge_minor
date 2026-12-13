@@ -66,7 +66,7 @@ Docker и файла `.env.test`. Отдельного локального ст
 | 9 | Генератор NPC | регресс генератора, недетерминированность | `raceMode: fixed`, одинаковый seed | раса всегда дварф; контракт полный; один seed — один результат | unit | `tests/unit/generators.test.js` | ✅ |
 | 10 | Лут, событие, бой | регресс четырёх генераторов | категория, 60 seed, 5e и 5.5 | фильтр и сумма сходятся; все 5 типов; таблица 1–3 строки | unit | `tests/unit/generators.test.js` | ✅ |
 | 11 | `authValidation` | рассинхрон правил логина | границы, пробелы, регистр | нормализация и границы совпадают с формой | unit | `tests/unit/authValidation.test.js` | ✅ |
-| 12 | Перенос данных SQLite → Postgres | потеря карточек при миграции | скрипт переноса на копии | все карточки на месте, `created_at` сохранён | integration | `scripts/migrate-to-supabase.mjs` | ⛔ по необходимости |
+| 12 | Перенос данных SQLite → Postgres | потеря карточек при миграции | скрипт переноса на копии | все карточки на месте, `created_at` сохранён | integration | — | ⛔ не реализовано: данные ИДЗ1 не переносились, демо-данные создаёт `npm run seed` |
 | — | Формат `.md`/`.txt` и имя файла | регресс формата экспорта | карточка «Находка в ящике» | побайтовое совпадение с эталоном | unit | `tests/unit/cardExport.test.js` | ✅ |
 | — | Smoke по публичному адресу | «локально работает, на Pages нет» | Playwright: вход, генерация, сохранение, F5, коллекция | карточка на месте после F5 | E2E | `tests/e2e/smoke.spec.js` | ✅ локально и в CI |
 | — | Ручной прогон | то, что не ловит автоматика | приватное окно, сценарий целиком | чек-лист этапа 8 пройден | ручной | `docs/idz2-plan/08-manual-check.md` | ⛔ этап 8 |
@@ -115,6 +115,7 @@ Tests  2 failed | 7 passed (9)
 | 13.12.2026 | `b0aa491` | M1–M5: Supabase, Auth, RLS, Pages; 3 unit-файла + 6 RLS | 40 | 40 passed, 6 skipped; RLS вручную |
 | 13.12.2026 | `0bc53f1` | M6: документация, финальная ссылка Pages | 40 | 40 passed, 6 skipped; A=4, B=0, F5 |
 | 13.12.2026 | `afb0c3b` | M7: Playwright smoke, CI job, аудит | 40 + 1 e2e | 40 passed, 6 skipped; smoke локально 3/3 и в CI |
+| 13.12.2026 | `d8e4629` | финальный merge в `main`, публикация из `main` | 40 + 1 e2e | 40 passed, 6 skipped; [CI 49106031415](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49106031415) зелёный |
 
 ## 7. Что не покрыто и почему
 
@@ -127,7 +128,7 @@ Tests  2 failed | 7 passed (9)
   которого больше нет. Взамен добавлен `tests/rls/isolation.test.js`.
 - **Smoke-тест** — `tests/e2e/smoke.spec.js` проходит локально по публичному
   адресу: вход A, генерация, сохранение, F5, карточка в коллекции, удаление.
-  В CI отдельная задача `smoke` после `deploy` прошла: [запуск](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49100482403).
+  В CI отдельная задача `smoke` после `deploy` прошла: [запуск](https://github.com/VlaDragonborn/Master_Forge_minor/actions/runs/49106031415).
 - **Ручной прогон по публичной ссылке** — этап 8.
 - **Компонентные тесты React** — не входят: поведение интерфейса проверяется
   вручную и Playwright smoke в CI.

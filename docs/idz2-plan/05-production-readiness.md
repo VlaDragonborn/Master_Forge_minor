@@ -115,7 +115,7 @@ Supabase Storage, приватный bucket
 
 ## Файлы
 
-- изменяются: [server/index.js](../../server/index.js), [server/auth.js](../../server/auth.js), [server/db.js](../../server/db.js), [src/auth/AuthProvider.jsx](../../src/auth/AuthProvider.jsx), [src/components/AuthScreen.jsx](../../src/components/AuthScreen.jsx), [package.json](../../package.json);
+- изменяются: server/index.js, server/auth.js, server/db.js, [src/auth/AuthProvider.jsx](../../src/auth/AuthProvider.jsx), [src/components/AuthScreen.jsx](../../src/components/AuthScreen.jsx), [package.json](../../package.json);
 - появляются: `server/persistence/snapshot-store.js`, `server/persistence/supabase-storage.js`, `server/persistence/local-file.js`, `server/persistence/none.js`, `server/seed.js`, `server/demo-data.js`, `.env.example`;
 - при согласии на `helmet` — зависимость и настройка.
 

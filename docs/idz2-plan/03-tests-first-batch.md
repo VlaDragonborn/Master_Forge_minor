@@ -49,7 +49,7 @@
 
 ## Файлы
 
-- изменяется: [package.json](../../package.json), `package-lock.json`, [server/index.js](../../server/index.js), [server/db.js](../../server/db.js);
+- изменяется: [package.json](../../package.json), `package-lock.json`, server/index.js, server/db.js;
 - появляется: `vitest.config.js`, `tests/helpers/testServer.js`, `tests/api/auth.test.js`, `tests/api/items.test.js`.
 
 ## Что делает пользователь
