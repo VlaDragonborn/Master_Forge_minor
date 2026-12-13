@@ -1,74 +1,63 @@
-# Два окружения: локально и на GitHub Pages
+# Окружения: локальный запуск и GitHub Pages
 
-Один и тот же код собирается дважды. Отличаются только переменные и `base`
-для пути на Pages. В коде нет ни одной проверки «мы в локальном режиме» —
-поэтому локальная отладка и прод ведут себя одинаково, кроме адреса Supabase.
+Код один. Отличаются только `base` и то, откуда берутся `VITE_SUPABASE_*`.
+**Отдельной локальной базы нет:** и `npm run dev`, и опубликованный сайт
+работают с одним и тем же проектом Supabase.
 
 | | Локально | Прод |
 |---|---|---|
-| Адрес | `http://127.0.0.1:5173` (dev), `:4173` (preview) | `https://vladragonborn.github.io/Master_Forge_minor/` |
-| `base` | `/` | `/<repo>/` (`VITE_BASE`) |
-| Supabase | локальный CLI: `http://127.0.0.1:54321` | облачный проект |
-| Данные | локальная база в Docker, можно ломать | боевые демо-данные |
+| Адрес | `http://127.0.0.1:5173` (`dev`), `:4173` (`preview`) | `https://vladragonborn.github.io/Master_Forge_minor/` |
+| `base` | `/` | `/Master_Forge_minor/` через `VITE_BASE` |
+| Supabase | боевой проект, ключи из `.env.local` | боевой проект, ключи из Variables Actions |
+| Данные | **те же**, что в проде | боевые демо-данные |
 | Сборка | без минификации, sourcemap | минификация, без sourcemap |
-| Запуск | `npm run dev` | GitHub Actions при push |
+| Публикация | — | GitHub Actions при push |
 
 ## Команды
 
 ```bash
 npm ci
 
-# локально: Supabase в Docker
-supabase start                     # печатает API URL и anon key
-cp .env.example .env.local         # вставить URL и anon key от supabase start
-npm run dev                        # http://127.0.0.1:5173
+cp .env.example .env.local   # VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY
+npm run dev                  # http://127.0.0.1:5173
 
-# локальная проверка собранной версии
-npm run build:local                # base '/', sourcemap
-npm run preview                    # http://127.0.0.1:4173
+npm run build:local          # base '/', sourcemap
+npm run preview              # http://127.0.0.1:4173
 
-# прод-сборка
-VITE_BASE=/<repo>/ npm run build   # то же, что делает workflow
+VITE_BASE=/Master_Forge_minor/ npm run build   # то же, что делает workflow
 ```
 
-`npm run build` без `VITE_BASE` соберёт приложение с `base: '/'` — это удобно
-для локального `preview`, но на GitHub Pages ассеты не найдутся.
+`npm run build` без `VITE_BASE` соберёт приложение с `base: '/'` — удобно для
+локального `preview`, но на GitHub Pages такие ассеты не найдутся.
 
-## Как окружения не пересекаются
+## Что это значит на практике
 
-- **Локальный Supabase** — отдельная база в Docker. Схема применяется из
-  `supabase/schema.sql`, демо-данные — `supabase/seed.sql` или `npm run seed`.
-  Команда `supabase db reset` возвращает чистое состояние, не трогая прод.
-- **Прод** — облачный проект. В него пишет только приложение с адреса Pages и
-  скрипты, запущенные руками с ключом `service_role`.
-- `.env.local` в `.gitignore`. В репозитории лежит только `.env.example`.
-- В Actions переменные `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` берутся
+- **Локальный запуск пишет в боевые данные.** Созданная в `npm run dev` карточка
+  появится на публичном сайте. Это осознанный выбор ради простоты: одна база,
+  никакой синхронизации.
+- **Эксперименты — на демо-аккаунтах.** Для рискованных проверок используй
+  `demo-guest` или создай отдельный тестовый аккаунт и потом удали его.
+- **Отдельный dev-проект Supabase не нужен**, но если захочется изолировать
+  эксперименты — подними второй бесплатный проект, впиши его URL и ключ в
+  `.env.local`, примени `supabase/schema.sql` и `policies.sql`. Код при этом не
+  меняется: разница только в значениях.
+- **`.env.local` не коммитится.** В репозитории только `.env.example`.
+- **В Actions** переменные `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` берутся
   из Settings → Secrets and variables → Actions → Variables. Оба значения
   публичны, секретов в сборке нет.
 
-## Что должно совпадать
+## Чего здесь больше нет
 
-Чтобы локальная проверка что-то значила, совпадать обязано всё, кроме
-переменных:
-
-- одна и та же ветка кода и одинаковые `npm ci`;
-- те же SQL-файлы схемы и политик;
-- тот же набор тестов (`npm test`);
-- одинаковый `base`-независимый код: никаких абсолютных путей вида `/assets/…`.
-
-## Если Docker нет
-
-Подними второй бесплатный проект Supabase — «dev». В `.env.local` укажи его
-URL и anon key, в нём же примени `schema.sql` и `seed.sql`. Правило то же:
-локальные эксперименты не должны попадать в боевой проект.
+- Локального Supabase через Docker и `supabase start`.
+- `supabase/config.jsonc` и CLI-обвязки: без локального стека они не нужны.
+- Второго набора SQL: схема и политики применяются в SQL Editor к тому проекту,
+  который указан в `.env.local`.
 
 ## Проверка, что окружения не перепутаны
-
-Перед запуском скриптов, которые меняют данные:
 
 ```bash
 grep VITE_SUPABASE_URL .env.local
 ```
 
-Если в выводе боевой проект, а ты собирался экспериментировать — остановись.
-`service_role` из `.env.local` действует на тот проект, который там указан.
+Если там прод, а ты собирался экспериментировать — остановись: `service_role`
+из `.env` действует на тот же проект.
