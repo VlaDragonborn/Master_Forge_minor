@@ -6,7 +6,7 @@
 
 | | Локально | Прод |
 |---|---|---|
-| Адрес | `http://127.0.0.1:5173` (dev), `:4173` (preview) | `https://<username>.github.io/<repo>/` |
+| Адрес | `http://127.0.0.1:5173` (dev), `:4173` (preview) | `https://vladragonborn.github.io/Master_Forge_minor/` |
 | `base` | `/` | `/<repo>/` (`VITE_BASE`) |
 | Supabase | локальный CLI: `http://127.0.0.1:54321` | облачный проект |
 | Данные | локальная база в Docker, можно ломать | боевые демо-данные |

@@ -9,8 +9,7 @@
 
 ## Демо
 
-Публичная версия: `https://<username>.github.io/<repo>/` (адрес подставляется
-после публикации, этап M5).
+Публичная версия: https://vladragonborn.github.io/Master_Forge_minor/
 
 | Аккаунт | Логин | Пароль | Что видно |
 |---|---|---|---|
@@ -25,7 +24,7 @@
 
 ```bash
 npm ci
-cp .env.example .env      # заполнить VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY
+cp .env.example .env.local   # заполнить VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY
 npm run dev               # http://127.0.0.1:5173
 ```
 
@@ -69,7 +68,7 @@ npm run test:watch
 
 Юнит-тесты генераторов, экспорта карточки и валидации работают без сети.
 Изоляция пользователей после миграции проверяется не API-тестами, а
-RLS-тестами Supabase (`tests/rls.test.js`) — им нужен тестовый проект или
+RLS-тестами Supabase (`tests/rls/`) — им нужен тестовый проект или
 локальный `supabase start`. Реестр проверок и их статусы — в
 [docs/testing.md](docs/testing.md).
 
