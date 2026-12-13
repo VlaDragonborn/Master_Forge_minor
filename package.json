@@ -20,16 +20,13 @@
     "@mantine/core": "9.8.1",
     "@mantine/hooks": "9.8.1",
     "@mantine/notifications": "9.8.1",
+    "@supabase/supabase-js": "^2.120.0",
     "@tabler/icons-react": "3.52.0",
-    "better-sqlite3": "^13.2.0",
-    "express": "^5.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
-    "concurrently": "^10.0.7",
-    "supertest": "7.3.2",
     "vite": "^8.3.8",
     "vitest": "5.1.2"
   },

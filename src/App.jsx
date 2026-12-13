@@ -356,7 +356,7 @@ function ForgeApp() {
 
       <footer className="app-footer">
         <Text component="span">
-          Кузница Мастера · демо для D&amp;D 5e и 5.5 · данные хранятся на сервере
+          Кузница Мастера · демо для D&amp;D 5e и 5.5 · данные хранятся в Supabase
         </Text>
       </footer>
 
