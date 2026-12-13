@@ -9,7 +9,7 @@ export default function BrandMark({ size = 46 }) {
     >
       <img
         className={classes.image}
-        src="/brand-mark.png"
+        src={`${import.meta.env.BASE_URL}brand-mark.png`}
         alt=""
         width={size}
         height={size}

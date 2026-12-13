@@ -117,3 +117,6 @@ comment on table public.profiles is 'Профиль мастера: логин, 
 comment on table public.items is 'Сохранённые карточки, владелец — user_id';
 comment on table public.user_settings is 'Настройки последней генерации по ключам';
 comment on function public.get_recovery_hint(text) is 'Подсказка по логину для экрана восстановления';
+
+-- Чтобы PostgREST сразу увидел новую функцию без ожидания кэша.
+notify pgrst, 'reload schema';
