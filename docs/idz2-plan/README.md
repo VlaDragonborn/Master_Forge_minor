@@ -56,7 +56,7 @@
 | 3 | Тесты, первая порция | [03-tests-first-batch.md](03-tests-first-batch.md) | 2 ч | этап 2 | ☐ |
 | 4 | Тесты, вторая порция | [04-tests-second-batch.md](04-tests-second-batch.md) | 2 ч | этап 3 | ☐ |
 | 5 | Прод-готовность, сохранность и демо-данные | [05-production-readiness.md](05-production-readiness.md) | 4–5 ч | этап 4 | ☐ |
-| 6 | Первый деплой на Render | [06-render-deploy.md](06-render-deploy.md) | 2–3 ч + ожидание | этап 5, аккаунты Render и Supabase | ☐ |
+| 6 | Первый деплой на Render | [06-render-deploy.md](06-render-deploy.md) | 2–3 ч + ожидание | этап 5, аккаунты Render и Supabase | ⛔ заменён на Pages + Supabase, см. [13](13-supabase-pages-migration.md) |
 | 7 | CI/CD: тесты, сборка, деплой | [07-ci-cd.md](07-ci-cd.md) | 1,5 ч | этап 6 | ☐ |
 | 8 | Ручная проверка по HTTPS | [08-manual-check.md](08-manual-check.md) | 1 ч | этап 7 | ☐ |
 | 9 | Playwright smoke | [09-playwright-smoke.md](09-playwright-smoke.md) | 2 ч | этап 8 | ☐ |
