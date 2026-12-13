@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import express from 'express';
@@ -6,6 +7,8 @@ import {
   ITEM_TYPES,
   RULESETS,
   SORTS,
+  backupTo,
+  closeDb,
   copyItem,
   countUsers,
   createItem,
@@ -44,14 +47,78 @@ import {
   validateUsername,
 } from '../src/lib/authValidation.js';
 import { getMeta } from '../src/data/meta.js';
+import { commit, host, isProduction, isRegistrationOpen, port } from './config.js';
+import { createSnapshotStore } from './persistence/snapshot-store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-const PORT = Number(process.env.PORT || 3001);
 
 app.disable('x-powered-by');
+// Один прокси Render: иначе rate limit считает всех по адресу прокси.
+if (isProduction) app.set('trust proxy', 1);
 app.use(originGuard);
+
+// Базовые заголовки безопасности. CSP не добавляем: Mantine использует
+// inline-стили, поспешная политика ломает экран.
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  if (isProduction) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
 app.use(express.json({ limit: '256kb' }));
+
+// --- Сохранность SQLite: снапшот после успешных изменений ---
+const snapshotStore = createSnapshotStore();
+let persistenceState = snapshotStore.mode === 'none' ? 'disabled' : 'ok';
+
+export async function flushSnapshot() {
+  if (snapshotStore.mode === 'none') return;
+  const tmp = path.join(os.tmpdir(), `dmforge-snapshot-${Date.now()}.db`);
+  try {
+    await backupTo(tmp);
+    const result = await snapshotStore.uploadFrom(tmp);
+    if (!result.ok) throw new Error(result.reason || 'upload failed');
+    persistenceState = 'ok';
+  } catch (error) {
+    persistenceState = 'degraded';
+    console.error('[persist] снапшот не сохранён:', error.message);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+// После успешного POST/PUT/DELETE ответ уходит только когда снапшот загружен.
+// Так «сохранил карточку → упал процесс» не теряет запись.
+app.use((req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  if (snapshotStore.mode === 'none') return next();
+
+  const originalJson = res.json.bind(res);
+  const originalEnd = res.end.bind(res);
+  let pending = null;
+  const flushOnce = () => {
+    if (!pending) pending = flushSnapshot();
+    return pending;
+  };
+
+  res.json = (body) => {
+    if (res.statusCode >= 400) return originalJson(body);
+    flushOnce().then(() => originalJson(body));
+    return res;
+  };
+  res.end = (chunk, encoding) => {
+    if (res.statusCode >= 400) return originalEnd(chunk, encoding);
+    flushOnce().then(() => originalEnd(chunk, encoding));
+    return res;
+  };
+  return next();
+});
 
 const registerLimiter = createRateLimiter({ name: 'register', max: 5 });
 const loginLimiter = createRateLimiter({ name: 'login', max: 20 });
@@ -112,7 +179,13 @@ function validateItem(body) {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'dm-forge', time: new Date().toISOString() });
+  res.json({
+    ok: true,
+    service: 'dm-forge',
+    time: new Date().toISOString(),
+    commit,
+    persistence: persistenceState,
+  });
 });
 
 app.get('/api/meta', (_req, res) => {
@@ -122,11 +195,12 @@ app.get('/api/meta', (_req, res) => {
 app.get('/api/auth/status', (_req, res) => {
   res.json({
     needsSetup: countUsers() === 0,
-    registrationOpen: true,
+    registrationOpen: isRegistrationOpen(),
   });
 });
 
 app.post('/api/auth/register', registerLimiter, async (req, res) => {
+  if (!isRegistrationOpen()) return fail(res, 403, 'Регистрация закрыта');
   if (!isPlainObject(req.body)) return fail(res, 400, 'Тело запроса должно быть объектом');
 
   const username = validateUsername(req.body.username);
@@ -384,10 +458,34 @@ app.use((err, _req, res, _next) => {
 // Приложение экспортируется для тестов: импорт не поднимает порт.
 export { app };
 
-export function start(port = PORT) {
-  return app.listen(port, '127.0.0.1', () => {
-    console.log(`[api] Кузница Мастера: http://127.0.0.1:${port}`);
+export async function shutdown(signal = 'manual') {
+  console.log(`[api] остановка (${signal}): сохраняю снапшот`);
+  await flushSnapshot();
+  closeDb();
+  console.log('[api] остановлено');
+}
+
+export function start(listenPort = port, listenHost = host) {
+  const server = app.listen(listenPort, listenHost, () => {
+    console.log(`[api] Кузница Мастера: http://${listenHost}:${listenPort}`);
+    console.log(
+      `[api] регистрация: ${isRegistrationOpen() ? 'открыта' : 'закрыта'}; сохранность: ${snapshotStore.mode}/${persistenceState}`,
+    );
   });
+
+  let stopping = false;
+  const onSignal = (signal) => {
+    if (stopping) return;
+    stopping = true;
+    server.close(() => {});
+    shutdown(signal)
+      .catch((error) => console.error('[api] ошибка остановки:', error.message))
+      .finally(() => process.exit(0));
+  };
+  process.once('SIGTERM', () => onSignal('SIGTERM'));
+  process.once('SIGINT', () => onSignal('SIGINT'));
+
+  return server;
 }
 
 // Порт слушаем только при прямом запуске `node server/index.js`.

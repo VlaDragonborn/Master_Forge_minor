@@ -1,15 +1,12 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { runMigrations, finalizeLegacyTransfer } from './migrations.js';
+import { backupDir, dataDir, dbPath } from './config.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.resolve(__dirname, '..', 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
-export const dbPath = process.env.DM_FORGE_DB || path.join(dataDir, 'dmforge.db');
+export { dbPath };
 export const ITEM_TYPES = ['npc', 'event', 'loot', 'encounter'];
 export const RULESETS = ['5e', '5.5'];
 export const SORTS = ['created_desc', 'created_asc', 'title'];
@@ -19,10 +16,7 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 db.pragma('busy_timeout = 5000');
 
-await runMigrations(db, {
-  backupDir:
-    process.env.DM_FORGE_BACKUP_DIR || path.resolve(__dirname, '..', 'backups'),
-});
+await runMigrations(db, { backupDir });
 
 const countUsersStmt = db.prepare('SELECT COUNT(*) AS count FROM users');
 const selectUserByUsername = db.prepare(
@@ -359,4 +353,10 @@ export function countItems(userId) {
 // Закрывает соединение. Нужно тестам, чтобы временный файл БД можно было удалить.
 export function closeDb() {
   if (db.open) db.close();
+}
+
+// Согласованная копия базы для снапшота: db.backup() умеет учитывать WAL,
+// в отличие от простого копирования файла.
+export async function backupTo(destination) {
+  await db.backup(destination);
 }
